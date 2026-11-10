@@ -1,0 +1,15 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "yass",
+  "description": "Yass agentic workflow: a light, dev-first Claude Code environment (Laravel, SOLID, lazy-senior discipline, multi-agent squads).",
+  "owner": { "name": "Yassir Jabbari" },
+  "plugins": [
+    {
+      "name": "yass",
+      "source": "./plugins/yass",
+      "description": "Dev core: craft (smells → refactorings → patterns, SOLID), laravel conventions, bug-hunt (Stack Overflow MCP first), squad (multi-agent orchestration), reviewer + implementer agents.",
+      "version": "0.1.0",
+      "category": "development"
+    }
+  ]
+}

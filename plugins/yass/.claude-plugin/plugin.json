@@ -1,0 +1,7 @@
+{
+  "name": "yass",
+  "version": "0.1.0",
+  "description": "Dev core for the yass agentic workflow: craft, laravel, bug-hunt, squad, reviewer and implementer agents.",
+  "author": { "name": "Yassir Jabbari" },
+  "license": "MIT"
+}

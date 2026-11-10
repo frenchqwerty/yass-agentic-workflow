@@ -1,0 +1,201 @@
+#!/usr/bin/env bash
+# yass — install the yass agentic workflow into a project, profile by profile.
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+yass — environnement Claude Code portable, projet par projet
+
+  yass init   [profils...] [-C dir] [--yes]   socle + profils (défaut : core, + laravel si détecté)
+  yass add    <profil...>  [-C dir]   active un ou plusieurs profils
+  yass rm     <profil...>  [-C dir]   désactive un ou plusieurs profils
+  yass status [-C dir]                profils actifs dans le projet
+  yass profiles                       liste les profils disponibles
+  yass global [--apply]               compare / applique le socle global minimal (~/.claude)
+
+Profils « shared » → .claude/settings.json (commité, l'équipe en profite)
+Profils « local »  → .claude/settings.local.json (perso, ex. seo à la demande)
+Étapes de setup (ex. Laravel Boost) : confirmées une à une, --yes pour tout lancer.
+EOF
+}
+
+die() { echo "yass: $*" >&2; exit 1; }
+info() { echo "  $*"; }
+command -v jq >/dev/null || die "jq requis (brew install jq)"
+
+# Resolve repo root, following symlinks (bin/yass may be linked into ~/.local/bin).
+src="${BASH_SOURCE[0]}"
+while [ -L "$src" ]; do
+  dir="$(cd -P "$(dirname "$src")" && pwd)"; src="$(readlink "$src")"
+  [[ $src != /* ]] && src="$dir/$src"
+done
+YASS_HOME="$(cd -P "$(dirname "$src")/.." && pwd)"
+PROFILES_DIR="$YASS_HOME/profiles"
+
+# Marketplace source for this repo: GitHub if it has a github origin, else the local directory.
+yass_source() {
+  local url repo
+  url="$(git -C "$YASS_HOME" remote get-url origin 2>/dev/null || true)"
+  if [[ $url =~ github\.com[:/]([^/]+/[^/]+)$ ]]; then
+    repo="${BASH_REMATCH[1]%.git}"
+    jq -nc --arg r "$repo" '{source:"github", repo:$r}'
+  else
+    jq -nc --arg p "$YASS_HOME" '{source:"directory", path:$p}'
+  fi
+}
+
+profile_file() {
+  local f="$PROFILES_DIR/$1.json"
+  [[ $1 != global && -f $f ]] || die "profil inconnu : $1 (voir: yass profiles)"
+  echo "$f"
+}
+
+profile_settings() {
+  jq --argjson src "$(yass_source)" \
+    '.settings | walk(if . == "__YASS_MARKETPLACE__" then {source:$src} else . end)' "$1"
+}
+
+target_file() {
+  if [[ $(jq -r '.target' "$1") == local ]]; then echo "$DIR/.claude/settings.local.json"; else echo "$DIR/.claude/settings.json"; fi
+}
+
+json_merge() { # file, json → file = file * json
+  local file=$1 json=$2 tmp
+  tmp="$(mktemp)"
+  [[ -f $file ]] || echo '{}' > "$file"
+  jq --argjson add "$json" '. * $add' "$file" > "$tmp" && mv "$tmp" "$file"
+}
+
+ensure_local_ignored() {
+  git -C "$DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
+  git -C "$DIR" check-ignore -q .claude/settings.local.json && return 0
+  echo ".claude/settings.local.json" >> "$DIR/.gitignore"
+  info "+ .gitignore : .claude/settings.local.json"
+}
+
+apply_profile() {
+  local name=$1 pf target mcp
+  pf="$(profile_file "$name")"; target="$(target_file "$pf")"
+  mkdir -p "$DIR/.claude"
+  json_merge "$target" "$(profile_settings "$pf")"
+  [[ $target == *settings.local.json ]] && ensure_local_ignored
+  mcp="$(jq -c '.mcp // {}' "$pf")"
+  if [[ $mcp != '{}' ]]; then json_merge "$DIR/.mcp.json" "$(jq -nc --argjson m "$mcp" '{mcpServers:$m}')"; fi
+  echo "✓ $name → ${target#"$DIR"/}"
+  run_setup "$pf"
+  jq -r '.notes[]? | "  → " + .' "$pf"
+}
+
+# Setup steps: idempotent commands run in the project. Skipped when `unless` succeeds.
+# --yes runs them; on a terminal each one is confirmed; otherwise they are only printed.
+run_setup() {
+  local pf=$1 n i label unless run answer
+  n="$(jq '.setup // [] | length' "$pf")"
+  for ((i = 0; i < n; i++)); do
+    label="$(jq -r ".setup[$i].label" "$pf")"; unless="$(jq -r ".setup[$i].unless // \"false\"" "$pf")"; run="$(jq -r ".setup[$i].run" "$pf")"
+    if (cd "$DIR" && bash -c "$unless") >/dev/null 2>&1; then info "· $label : déjà en place"; continue; fi
+    if [[ $YES == 1 ]]; then answer=y
+    elif [[ -t 0 ]]; then read -r -p "  ? $label → $run  [y/N] " answer
+    else info "→ à lancer ($label) : $run"; continue; fi
+    if [[ $answer == [yYoO]* ]]; then
+      (cd "$DIR" && bash -c "$run") || info "✗ échec : $run (à relancer à la main)"
+    else info "· $label : ignoré"; fi
+  done
+}
+
+remove_profile() {
+  local name=$1 pf target tmp
+  pf="$(profile_file "$name")"; target="$(target_file "$pf")"
+  [[ -f $target ]] || { echo "· $name : rien à retirer"; return; }
+  tmp="$(mktemp)"
+  jq --slurpfile p "$pf" '
+    reduce ($p[0].settings.enabledPlugins // {} | keys[]) as $k (.; del(.enabledPlugins[$k]))
+    | reduce ($p[0].settings.extraKnownMarketplaces // {} | keys[]) as $k (.; del(.extraKnownMarketplaces[$k]))
+    | reduce ($p[0].settings.env // {} | keys[]) as $k (.; del(.env[$k]))' "$target" > "$tmp" && mv "$tmp" "$target"
+  if [[ -f $DIR/.mcp.json ]]; then
+    tmp="$(mktemp)"
+    jq --slurpfile p "$pf" 'reduce ($p[0].mcp // {} | keys[]) as $k (.; del(.mcpServers[$k]))' "$DIR/.mcp.json" > "$tmp" && mv "$tmp" "$DIR/.mcp.json"
+  fi
+  echo "✗ $name retiré de ${target#"$DIR"/}"
+}
+
+active_profiles() { # a profile is active when all its plugins are enabled in its target file
+  local f name target
+  for f in "$PROFILES_DIR"/*.json; do
+    name="$(basename "$f" .json)"; [[ $name == global ]] && continue
+    target="$(target_file "$f")"; [[ -f $target ]] || continue
+    jq -e --slurpfile p "$f" '. as $s | [$p[0].settings.enabledPlugins | keys[] | $s.enabledPlugins[.] == true] | all' "$target" >/dev/null 2>&1 && echo "$name" || true
+  done
+}
+
+render_claude_md() {
+  local md="$DIR/CLAUDE.md" block tmp profiles blockf
+  profiles="$(active_profiles | paste -sd ',' - | sed 's/,/, /g')"
+  block="$(sed "s/{{PROFILES}}/${profiles:-aucun}/" "$YASS_HOME/templates/CLAUDE.md")"
+  if [[ ! -f $md ]]; then
+    printf '# %s\n\n%s\n' "$(basename "$DIR")" "$block" > "$md"; info "+ CLAUDE.md créé"
+  elif grep -q '<!-- yass:begin' "$md"; then
+    tmp="$(mktemp)"; blockf="$(mktemp)"; printf '%s\n' "$block" > "$blockf"
+    awk -v bf="$blockf" '/<!-- yass:begin/{while((getline l < bf)>0) print l; skip=1} !skip{print} /<!-- yass:end -->/{skip=0}' "$md" > "$tmp" && mv "$tmp" "$md"
+    rm -f "$blockf"
+    info "~ CLAUDE.md : bloc yass mis à jour"
+  else
+    printf '\n%s\n' "$block" >> "$md"; info "+ CLAUDE.md : bloc yass ajouté"
+  fi
+}
+
+cmd_global() {
+  local gs="$HOME/.claude/settings.json" want
+  want="$(jq -c '.enabledPlugins' "$PROFILES_DIR/global.json")"
+  [[ -f $gs ]] || echo '{}' > "$gs"
+  echo "Socle global recommandé (enabledPlugins) — changements vs $gs :"
+  jq -r --argjson w "$want" '(.enabledPlugins // {}) as $c | $w | to_entries[]
+    | select($c[.key] != .value) | "  \(.key): \($c[.key] // "absent") → \(.value)"' "$gs"
+  if [[ ${1:-} != --apply ]]; then echo; echo "Rien n'est modifié. Pour appliquer : yass global --apply"; return; fi
+  cp "$gs" "$gs.bak-$(date +%Y%m%d-%H%M%S)"
+  json_merge "$gs" "$(jq -nc --argjson w "$want" '{enabledPlugins:$w}')"
+  echo "✓ $gs mis à jour (sauvegarde .bak-* à côté)"
+  if command -v claude >/dev/null; then
+    claude plugin marketplace add "$YASS_HOME" || info "marketplace yass : déjà présente ?"
+    claude plugin install yass@yass || info "installe-le à la main : /plugin install yass@yass"
+  else
+    info "Puis dans Claude Code : /plugin marketplace add $YASS_HOME ; /plugin install yass@yass"
+  fi
+}
+
+# --- argument parsing ---
+[[ $# -gt 0 ]] || { usage; exit 0; }
+cmd=$1; shift
+DIR="$PWD"; YES=0; args=()
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    -C) DIR="$(cd "$2" && pwd)"; shift 2 ;;
+    -y|--yes) YES=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) args+=("$1"); shift ;;
+  esac
+done
+
+case $cmd in
+  init)
+    if [[ ${#args[@]} -eq 0 ]]; then
+      args=(core)
+      grep -qs '"laravel/framework"' "$DIR/composer.json" && args+=(laravel)
+    fi
+    [[ " ${args[*]} " == *" core "* ]] || args=(core "${args[@]}")
+    echo "yass init → $DIR"
+    for p in "${args[@]}"; do apply_profile "$p"; done
+    render_claude_md
+    echo; echo "Redémarre Claude Code dans ce projet : il proposera d'installer les plugins manquants."
+    ;;
+  add) [[ ${#args[@]} -gt 0 ]] || die "usage: yass add <profil...>"
+    for p in "${args[@]}"; do apply_profile "$p"; done; render_claude_md ;;
+  rm) [[ ${#args[@]} -gt 0 ]] || die "usage: yass rm <profil...>"
+    for p in "${args[@]}"; do remove_profile "$p"; done; render_claude_md ;;
+  status) echo "Profils actifs dans $DIR :"; active_profiles | sed 's/^/  ✓ /' ;;
+  profiles) for f in "$PROFILES_DIR"/*.json; do n="$(basename "$f" .json)"; [[ $n == global ]] && continue
+      printf '  %-8s [%s] %s\n' "$n" "$(jq -r .target "$f")" "$(jq -r .description "$f")"; done ;;
+  global) cmd_global "${args[0]:-}" ;;
+  -h|--help|help) usage ;;
+  *) usage; exit 1 ;;
+esac

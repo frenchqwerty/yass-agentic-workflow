@@ -1,0 +1,25 @@
+{
+  "description": "Socle global minimal (~/.claude/settings.json) : seuls ces plugins se chargent dans toutes les sessions ; tout le reste passe par les profils projet.",
+  "enabledPlugins": {
+    "dstoic@digital-stoic-marketplace": true,
+    "cognitive@digital-stoic-marketplace": true,
+    "toolsmith@digital-stoic-marketplace": true,
+    "yass@yass": true,
+    "openspec@digital-stoic-marketplace": false,
+    "retrospect@digital-stoic-marketplace": false,
+    "convert@digital-stoic-marketplace": false,
+    "content@digital-stoic-marketplace": false,
+    "experimental@digital-stoic-marketplace": false,
+    "gtd@digital-stoic-marketplace": false,
+    "coach@digital-stoic-marketplace": false,
+    "biz@digital-stoic-marketplace": false,
+    "philosopher@digital-stoic-marketplace": false,
+    "cowork@digital-stoic-marketplace": false,
+    "lazy@digital-stoic-marketplace": false,
+    "team@digital-stoic-marketplace": false,
+    "ring@digital-stoic-marketplace": false,
+    "stoa@digital-stoic-marketplace": false,
+    "phpstorm-plugin@phpstorm-marketplace": false,
+    "ux-ui-agent-skills@ux-ui-agent-skills": false
+  }
+}

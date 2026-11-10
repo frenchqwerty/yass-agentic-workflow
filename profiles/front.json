@@ -1,0 +1,14 @@
+{
+  "description": "Interfaces : ux-ui-agent-skills (tokens, composants, a11y, design gates, design-critic).",
+  "target": "shared",
+  "settings": {
+    "extraKnownMarketplaces": {
+      "ux-ui-agent-skills": { "source": { "source": "github", "repo": "plugin87/ux-ui-agent-skills" } }
+    },
+    "enabledPlugins": {
+      "ux-ui-agent-skills@ux-ui-agent-skills": true
+    }
+  },
+  "mcp": {},
+  "notes": []
+}

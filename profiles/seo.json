@@ -1,0 +1,17 @@
+{
+  "description": "SEO à la demande : claude-seo (26 skills, 19 agents). Écrit dans settings.local.json (perso, non commité) ; à retirer après usage.",
+  "target": "local",
+  "settings": {
+    "extraKnownMarketplaces": {
+      "agricidaniel-claude-seo": { "source": { "source": "github", "repo": "AgricIDaniel/claude-seo" } }
+    },
+    "enabledPlugins": {
+      "claude-seo@agricidaniel-claude-seo": true
+    }
+  },
+  "mcp": {},
+  "notes": [
+    "Redémarre Claude Code puis tape /seo. Certaines analyses demandent Python 3 (voir le README de claude-seo).",
+    "Une fois fini : yass rm seo"
+  ]
+}

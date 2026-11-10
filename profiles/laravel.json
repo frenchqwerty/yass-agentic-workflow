@@ -1,0 +1,28 @@
+{
+  "description": "Projet Laravel : Laravel Boost (MCP docs/schema/logs/tinker + guidelines versionnées) + intégration PhpStorm.",
+  "target": "shared",
+  "settings": {
+    "extraKnownMarketplaces": {
+      "phpstorm-marketplace": { "source": { "source": "github", "repo": "jetbrains/phpstorm-claude-marketplace" } }
+    },
+    "enabledPlugins": {
+      "phpstorm-plugin@phpstorm-marketplace": true
+    }
+  },
+  "mcp": {},
+  "setup": [
+    {
+      "label": "Laravel Boost (package)",
+      "unless": "grep -qs '\"laravel/boost\"' composer.json",
+      "run": "composer require laravel/boost --dev"
+    },
+    {
+      "label": "Laravel Boost (MCP + guidelines Claude Code)",
+      "unless": "grep -qs 'laravel-boost' .mcp.json && grep -qs 'laravel-boost-guidelines' CLAUDE.md",
+      "run": "php artisan boost:install"
+    }
+  ],
+  "notes": [
+    "Après une mise à jour de dépendances : php artisan boost:update (rafraîchit les guidelines)."
+  ]
+}
