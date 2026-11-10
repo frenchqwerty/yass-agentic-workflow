@@ -32,6 +32,8 @@ yass global            # montre ce qui changerait dans ~/.claude/settings.json
 yass global --apply    # applique (sauvegarde .bak-* à côté) + installe le plugin yass
 ```
 
+Le socle global et le profil `core` règlent `"attribution": {"commit": "", "pr": ""}` : aucun `Co-Authored-By: Claude` ni mention Claude dans les commits et les PR, pour toi comme pour l'équipe.
+
 C'est le plugin `yass` qui branche RTK, par un hook : `~/.claude` n'est pas modifié. Si une commande est autorisée dans tes settings, sa version réécrite (`rtk git status`) l'est aussi. `rtk gain` affiche les tokens économisés.
 
 ## Activer un projet

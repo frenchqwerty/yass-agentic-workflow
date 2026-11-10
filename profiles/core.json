@@ -26,6 +26,10 @@
     },
     "env": {
       "PONYTAIL_DEFAULT_MODE": "full"
+    },
+    "attribution": {
+      "commit": "",
+      "pr": ""
     }
   },
   "mcp": {

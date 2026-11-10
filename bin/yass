@@ -161,14 +161,15 @@ render_claude_md() {
 
 cmd_global() {
   local gs="$HOME/.claude/settings.json" want
-  want="$(jq -c '.enabledPlugins' "$PROFILES_DIR/global.json")"
+  want="$(jq -c '{enabledPlugins} * (.settings // {})' "$PROFILES_DIR/global.json")"
   [[ -f $gs ]] || echo '{}' > "$gs"
-  echo "Socle global recommandé (enabledPlugins) — changements vs $gs :"
-  jq -r --argjson w "$want" '(.enabledPlugins // {}) as $c | $w | to_entries[]
-    | select($c[.key] != .value) | "  \(.key): \($c[.key] // "absent") → \(.value)"' "$gs"
+  echo "Socle global recommandé — changements vs $gs :"
+  jq -r --argjson w "$want" '. as $c | $w | paths(scalars) as $p | ($c | getpath($p)) as $cur
+    | select($cur != ($w | getpath($p)))
+    | "  \($p | join(".")): \(if $cur == null then "absent" else ($cur | tojson) end) → \($w | getpath($p) | tojson)"' "$gs"
   if [[ ${1:-} != --apply ]]; then echo; echo "Rien n'est modifié. Pour appliquer : yass global --apply"; return; fi
   cp "$gs" "$gs.bak-$(date +%Y%m%d-%H%M%S)"
-  json_merge "$gs" "$(jq -nc --argjson w "$want" '{enabledPlugins:$w}')"
+  json_merge "$gs" "$want"
   echo "✓ $gs mis à jour (sauvegarde .bak-* à côté)"
   # Same source as the projects get (GitHub when the repo has a github origin), so both agree.
   local mkt

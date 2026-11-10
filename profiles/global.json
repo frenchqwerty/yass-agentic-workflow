@@ -1,5 +1,11 @@
 {
-  "description": "Socle global minimal (~/.claude/settings.json) : seuls ces plugins se chargent dans toutes les sessions ; tout le reste passe par les profils projet.",
+  "description": "Socle global minimal (~/.claude/settings.json) : seuls ces plugins se chargent dans toutes les sessions, et aucune attribution Claude dans les commits/PR ; tout le reste passe par les profils projet.",
+  "settings": {
+    "attribution": {
+      "commit": "",
+      "pr": ""
+    }
+  },
   "enabledPlugins": {
     "dstoic@digital-stoic-marketplace": true,
     "cognitive@digital-stoic-marketplace": true,
