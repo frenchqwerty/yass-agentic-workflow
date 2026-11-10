@@ -3,20 +3,30 @@
 
 Profils actifs : {{PROFILES}}
 
-**Posture par défaut** : ponytail `full`, soit le plus petit changement complet. Les patterns n'arrivent que si un smell les justifie (`/yass:craft`). Propose, n'agis pas, aux grandes frontières (schéma, API publique, suppression de données, dépendance ajoutée) ; ailleurs, avance.
+**Livraison** : `/yass:flow`, une phase à la fois, avec une gate à chaque sortie.
+DEFINE (spec) → PLAN → BUILD → TEST → QA (spec ↔ implémentation, agent-browser si UI) → OPTIMISE → DOCUMENTATE (tech + non-tech) → SHIP (runbook) → LEARN.
+Pour un petit changement clair, enchaîne directement BUILD → TEST → OPTIMISE, sans cérémonie.
+
+**Posture** : ponytail `full`, soit le plus petit changement complet. Les patterns n'arrivent que si un smell les justifie (`/yass:craft`). Aux grandes frontières (schéma, API publique, suppression de données, dépendance ajoutée), propose au lieu d'agir.
 
 | Situation | Move |
 |---|---|
-| Petit changement clair | le faire directement, tests compris |
+| Feature / changement > ~1 h, ou reprise | `/yass:flow` (sans argument : reprend à la bonne phase) |
 | Problème flou, choix d'archi | `/frame-problem` → `/brainstorm` ou `/investigate` |
-| Feature / changement > ~1 h | `/openspec-plan` → `/openspec-design` (+ `/yass:craft`) → `/openspec-develop` → `/openspec-review` → `/openspec-test` |
-| Travail découpable en tranches indépendantes | `/yass:squad` |
-| Bug, erreur, test rouge | `/yass:bug-hunt` (Stack Overflow MCP avant le web) ; bloqué après 2 hypothèses → `/troubleshoot` |
-| Avant merge | agent `yass:reviewer` + agent devil-advocate, en parallèle |
+| Tranches indépendantes | `/yass:squad` |
+| Bug, erreur, test rouge | `/yass:bug-hunt` : MCP Stack Overflow **avant** de creuser ; après 2 hypothèses falsifiées → `/troubleshoot` |
+| Avant merge | agents `yass:reviewer` + devil-advocate, en parallèle |
 | Remettre en cause une décision | `/challenge` |
 | UI (profil front) | `/design-screen`, `/design-component`, `/design-review` |
 | SEO (à la demande) | `yass add seo`, redémarrer, `/seo` ; puis `yass rm seo` |
-| Fin / reprise de session | `/save-context` / `/load-context` ; commit : `/commit-repo` |
+| Session | `/load-context` · `/save-context` · `/commit-repo` · longue session : `/post-mortem` |
 
-**Vérification** : ne jamais annoncer « fait » sans avoir lancé une commande ; dire ce qui n'a pas tourné.
+**Règles**
+- **Code sans commentaires** : nommer, extraire une méthode bien nommée, ou supprimer. Ne survivent que le *pourquoi* non évident et les annotations d'outils (`@param` génériques, `@phpstan-ignore` + raison). Un hook signale le reste.
+- **Schémas dans les `.md`** : toujours en Mermaid.
+- **Tokens** : RTK compresse les sorties shell. S'il manque un détail, relance une commande plus ciblée, jamais un dump brut. Interroge les MCP (Boost, Stack Overflow) avant de lire de gros fichiers.
+- **Vérification** : ne jamais annoncer « fait » sans commande lancée ; dire ce qui n'a pas tourné.
+- **Apprendre** : une correction, un capteur qui se répète ou une cause non évidente donne une ligne dans `.claude/learnings.md`. Vu 2× : la ligne devient une règle projet. Règle encore violée : on en fait un capteur (test `arch()`, Larastan, hook).
+
+@.claude/learnings.md
 <!-- yass:end -->

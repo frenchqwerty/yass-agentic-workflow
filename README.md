@@ -1,105 +1,230 @@
 # yass-agentic-workflow
 
-Un environnement Claude Code **léger, portable projet par projet**, orienté dev (Laravel d'abord), construit sur [dstoic agent-skills](https://github.com/digital-stoic-org/agent-skills) et sa posture : *persister l'intention, guider aux grandes frontières, challenger la réponse trop sûre d'elle*.
+Un environnement Claude Code **léger, portable projet par projet**, orienté dev (Laravel d'abord).
 
-Principe : peu de choses chargées en permanence, le reste activé par profil, là où ça sert.
+Principe : un socle minimal chargé partout, le reste activé par **profil**, uniquement dans les projets qui en ont besoin.
 
+```mermaid
+flowchart TB
+  subgraph G["Global · ~/.claude · toujours chargé"]
+    g1["contexte (save/load) · commits · devil's advocate<br/>résolution de problèmes (frame, troubleshoot, challenge…)<br/>outillage · yass (+ hooks RTK)"]
+  end
+  subgraph P["Projet · .claude/settings.json · commité · yass init"]
+    p1["core : OpenSpec · ponytail · yass · MCP Stack Overflow"]
+    p2["laravel : Laravel Boost (MCP + guidelines) · PhpStorm"]
+    p3["front : ux-ui-agent-skills · agent-browser"]
+  end
+  subgraph L["Perso · .claude/settings.local.json · à la demande"]
+    l1["seo : claude-seo · yass add seo … yass rm seo"]
+  end
+  G --> P --> L
 ```
-┌─ Global (~/.claude) ─ toujours chargé, minimal ─────────────────────┐
-│  dstoic (save/load-context, commit, devil's advocate) · cognitive    │
-│  toolsmith · yass                                                    │
-└──────────────────────────────────────────────────────────────────────┘
-┌─ Projet (.claude/settings.json, commité) ─ via `yass init` ─────────┐
-│  core    : + openspec (dstoic) · ponytail · Stack Overflow MCP       │
-│  laravel : + Laravel Boost (MCP + guidelines) · phpstorm-plugin      │
-│  front   : + ux-ui-agent-skills                                      │
-└──────────────────────────────────────────────────────────────────────┘
-┌─ Perso (.claude/settings.local.json) ─ à la demande ────────────────┐
-│  seo     : + claude-seo   →  `yass add seo` … `yass rm seo`          │
-└──────────────────────────────────────────────────────────────────────┘
-```
 
-## Installation
+## Installation (une fois)
+
+Requis : `jq`, `node` (hooks de ponytail) et **RTK** (compression des sorties shell : `brew install rtk`).
 
 ```bash
-git clone <ce-repo> ~/projects/yass-agentic-workflow
-ln -s ~/projects/yass-agentic-workflow/bin/yass ~/.local/bin/yass   # ou n'importe quel dossier du PATH
+git clone git@github.com:frenchqwerty/yass-agentic-workflow.git ~/projects/yass-agentic-workflow
+ln -s ~/projects/yass-agentic-workflow/bin/yass ~/.local/bin/yass   # ou tout dossier du PATH
 
 yass global            # montre ce qui changerait dans ~/.claude/settings.json
-yass global --apply    # applique (avec sauvegarde) + installe le plugin yass
+yass global --apply    # applique (sauvegarde .bak-* à côté) + installe le plugin yass
 ```
 
-Dans un projet :
+C'est le plugin `yass` qui branche RTK, par un hook : `~/.claude` n'est pas modifié. Si une commande est autorisée dans tes settings, sa version réécrite (`rtk git status`) l'est aussi. `rtk gain` affiche les tokens économisés.
+
+## Activer un projet
 
 ```bash
 cd ~/projects/mon-app
 yass init              # core, + laravel si composer.json requiert laravel/framework
                        #   → propose d'installer Laravel Boost (composer + boost:install)
 yass init --yes        # idem, sans confirmation
-yass add front         # interfaces
-yass add seo           # SEO ponctuel, perso, non commité
-yass rm seo
-yass status
+yass status            # profils actifs + outils présents (rtk, agent-browser…)
+yass profiles          # profils disponibles
 ```
 
-`yass init` écrit `.claude/settings.json` (marketplaces + plugins activés : un coéquipier qui clone le projet se voit proposer l'installation), `.mcp.json` (Stack Overflow) et un bloc géré dans `CLAUDE.md`, le routeur du workflow. Tes règles projet vont **en dehors** du bloc `<!-- yass:begin/end -->`.
+`yass init` écrit quatre choses :
 
-Requis : `jq`. Ponytail utilise `node` pour ses hooks.
+- `.claude/settings.json` : marketplaces et plugins du projet. Il est commité, donc un coéquipier qui clone le projet se voit proposer l'installation au démarrage de Claude Code.
+- `.mcp.json` : le serveur Stack Overflow, et celui de Laravel Boost (ajouté par `boost:install`).
+- `.claude/learnings.md` : la mémoire d'apprentissage du projet (commitée).
+- un bloc géré dans `CLAUDE.md` : le routeur du workflow décrit plus bas. Tes règles projet vont **en dehors** du bloc `<!-- yass:begin/end -->`, qui est régénéré à chaque `init`/`add`/`rm`.
 
-Les profils peuvent déclarer des **étapes de setup** idempotentes (`setup` : `unless` / `run`). Une étape déjà en place est sautée ; sinon elle est confirmée une à une, ou lancée d'office avec `--yes`. Hors terminal (par exemple quand Claude lance `yass`), elles sont seulement affichées.
+Redémarre ensuite Claude Code dans le projet, puis lance `/mcp` une fois pour te connecter à Stack Overflow (OAuth).
 
-## Le workflow (le bloc injecté dans CLAUDE.md)
+## Le workflow : `/yass:flow`
+
+Huit phases, une gate à chaque sortie. Le dossier OpenSpec `openspec/changes/<id>/` est la source de vérité : chaque phase le lit et y dépose son livrable.
+
+```mermaid
+flowchart LR
+  D[DEFINE] --> P[PLAN] --> B[BUILD] --> T[TEST] --> Q[QA] --> O[OPTIMISE] --> DOC[DOCUMENTATE] --> S[SHIP] --> L[LEARN]
+  Q -- écart de spec --> D
+  Q -- design inadapté --> P
+  T -- bug --> B
+  L -. règles et capteurs .-> D
+```
+
+| Phase | Ce qui se passe | Livrable | Gate |
+|---|---|---|---|
+| **DEFINE** | `/openspec-plan` : quoi, pourquoi, hors périmètre ; scénarios GIVEN/WHEN/THEN, `[ui]` si visibles | `proposal.md`, `specs/` | **tu valides le périmètre** |
+| **PLAN** | `/openspec-design` (+ `/yass:craft`), tâches, revue tech lead | `design.md`, `tasks.md` | chaque tâche → un scénario + son test |
+| **BUILD** | `/openspec-develop`, ou `/yass:squad` si les tranches sont disjointes | code | lint propre, aucun commentaire signalé |
+| **TEST** | un test Pest par scénario au minimum | `test-logs/` | suite verte |
+| **QA** | agent `yass:qa` en contexte frais : matrice scénario → test → code ; **agent-browser** parcourt les scénarios UI | `qa.md` | verdict `aligned` |
+| **OPTIMISE** | `/simplify`, suppression des commentaires, noms, formes ; comportement figé | — | tests verts, diff plus simple |
+| **DOCUMENTATE** | doc tech (flux et données en Mermaid) + doc non-tech (usage, limites, FAQ) | `docs/…`, `release-note.md` | lisible par chacun des deux lecteurs |
+| **SHIP** | runbook : pré-vol, déploiement, vérification, rollback, communication. L'agent ne déploie jamais | `runbook.md` | **tu donnes le go** |
+| **LEARN** | leçons → règles → capteurs | `.claude/learnings.md` | — |
+
+`/yass:flow` sans argument reprend le change en cours à la bonne phase ; `/yass:flow qa` lance une phase précise. Pour un petit changement clair, pas de cérémonie : BUILD → TEST → OPTIMISE.
+
+### Exemple : une feature Laravel
+
+```text
+> /yass:flow Ajouter l'export CSV des factures, filtrable par période
+  DEFINE   → proposal + 4 scénarios (dont 2 [ui]) ; tu valides
+  PLAN     → Action ExportInvoices + Query object (craft) ; Ship notes : index sur invoices.issued_at
+  BUILD    → 2 tranches disjointes (export / UI filtres) : yass:squad, worktrees isolés
+  TEST     → 4 scénarios ↔ 6 tests Pest, verts
+  QA       → yass:qa : matrice OK, agent-browser filtre la période et télécharge → aligned
+  OPTIMISE → -38 lignes, 3 commentaires supprimés, suite verte
+  DOCUMENTATE → docs/tech/export-factures.md (sequenceDiagram) + docs/guide/export-factures.md
+  SHIP     → runbook.md (migrate --force, queue:restart, smoke /invoices/export) ; tu donnes le go
+  LEARN    → 1 leçon ajoutée
+```
+
+### Exemple : un bug
+
+```text
+> /yass:bug-hunt SQLSTATE[23000]: Integrity constraint violation sur la création d'abonnement
+  → capture : erreur exacte, versions, git log
+  → MCP Stack Overflow d'abord, avec l'erreur anonymisée : cause connue ? on vérifie
+  → seulement ensuite : logs, Laravel Boost (last-error, database-schema), appelants
+  → test Pest qui reproduit, fix à la racine, test vert ; cause non évidente → learnings
+```
+
+### Autres moves
 
 | Situation | Move |
 |---|---|
-| Petit changement clair | le faire directement (ponytail) |
-| Problème flou | `/frame-problem` → `/brainstorm` / `/investigate` |
-| Feature > ~1 h | `/openspec-plan` → `/openspec-design` (+ `/yass:craft`) → `/openspec-develop` → `/openspec-review` → `/openspec-test` |
-| Découpable en tranches | `/yass:squad` |
-| Bug | `/yass:bug-hunt` → `/troubleshoot` si bloqué |
-| Avant merge | `yass:reviewer` + devil-advocate en parallèle |
-| Fin de session | `/save-context` ; reprise : `/load-context` |
+| Reprendre / clore une session | `/load-context` · `/save-context` · `/commit-repo` |
+| Problème flou, choix d'archi | `/frame-problem` → `/brainstorm` ou `/investigate` |
+| Bloqué après 2 hypothèses | `/troubleshoot` |
+| Remettre en cause une décision | `/challenge` |
+| Avant merge | agents `yass:reviewer` + devil-advocate, en parallèle |
+| Longue session difficile | `/post-mortem`, puis ses leçons → learnings |
+
+## Harness : guides, capteurs, apprentissage
+
+Le système s'améliore tout seul en suivant un cliquet :
+
+- une erreur vue une fois devient une **leçon** ;
+- vue deux fois, elle devient une **règle** ;
+- une règle violée malgré tout devient un **capteur** automatique.
+
+```mermaid
+flowchart LR
+  subgraph Guides["Guides (avant d'agir)"]
+    g1[CLAUDE.md + bloc yass]
+    g2[.claude/learnings.md]
+    g3[skills laravel · craft · flow]
+  end
+  subgraph Capteurs["Capteurs (après avoir agi)"]
+    c1["calculés : tests, Pint, Larastan,<br/>tests arch(), hook commentaires"]
+    c2["inférentiels : yass:reviewer, yass:qa,<br/>devil-advocate, design-critic"]
+  end
+  Guides --> A((agent)) --> Capteurs
+  Capteurs -- leçon --> g2
+  g2 -- vue 2× --> g1
+  g1 -- violée encore --> c1
+```
+
+Les hooks du plugin `yass` :
+
+| Hook | Rôle | Portée |
+|---|---|---|
+| `PreToolUse` Bash → RTK | réécrit les commandes pour compresser leur sortie (`rtk git`, `rtk pest`…) | partout, sans effet si RTK est absent |
+| `PostToolUse` Edit/Write → capteur commentaires | signale les commentaires ajoutés au code ; garde le *pourquoi* non évident et les annotations d'outils (`@param` génériques, `@phpstan-ignore`) | projets yass |
+| `UserPromptSubmit` → relance d'apprentissage | si ton message ressemble à une correction ou à une règle durable (« non, … », « désormais… »), rappelle à l'agent de consigner la leçon | projets yass |
+
+## Activer le front (interfaces)
+
+Pour un projet avec de l'UI. Le profil est **partagé** : il est commité, et l'équipe l'a aussi. Il propose d'installer **agent-browser** (CLI + Chromium), qui donne des yeux à la phase QA.
+
+```bash
+yass add front
+# ✓ front → .claude/settings.json
+#   ? agent-browser (CLI + Chromium, pour la phase QA) → npm i -g agent-browser && agent-browser install  [y/N]
+```
+
+Redémarre Claude Code, puis :
+
+```text
+> /design-tokens        palette, typo, espacements en tokens DTCG
+> /design-component     un composant (états, variantes, a11y)
+> /design-screen        un écran complet à partir des composants
+> /a11y-audit           audit WCAG 2.2
+> /design-review        revue de l'UI ; l'agent design-critic juge le rendu
+> /yass:flow qa         scénarios [ui] joués dans un vrai navigateur (URL locale uniquement)
+```
+
+Pour le retirer : `yass rm front`.
+
+## Activer le SEO (à la demande)
+
+Le profil est **local** : il va dans `.claude/settings.local.json`, n'est pas commité, et ne pèse que le temps de l'audit.
+
+```bash
+yass add seo
+# ✓ seo → .claude/settings.local.json
+#   → Redémarre Claude Code puis tape /seo. Certaines analyses demandent Python 3.
+```
+
+Redémarre Claude Code, puis :
+
+```text
+> /seo                                   liste des commandes
+> /seo audit https://mon-site.fr         audit complet, agents en parallèle, plan d'action priorisé
+> /seo technical https://mon-site.fr     crawl, indexation, Core Web Vitals
+> /seo schema https://mon-site.fr/page   données structurées Schema.org
+> /seo geo https://mon-site.fr           visibilité dans les recherches IA
+```
+
+Une fois fini :
+
+```bash
+yass rm seo
+# ✗ seo retiré de .claude/settings.local.json
+```
 
 ## Le plugin `yass`
 
 | Élément | Rôle |
 |---|---|
-| `/yass:craft` | Smell → refactoring → pattern (vocabulaire refactoring.guru). SOLID en questions diagnostiques, forme Laravel native d'abord (container, Pipeline, events, Manager), signale aussi la sur-ingénierie. |
-| `/yass:laravel` | Pack de conventions (placement, règles, Pest, Pint/Larastan, smells). S'appuie sur le MCP Laravel Boost (`search-docs`, schéma, routes, tinker) pour tout ce qui est versionné. Section **House rules** à toi. |
-| `/yass:bug-hunt` | Capture → preuves locales → **Stack Overflow MCP** (requêtes anonymisées) → test rouge → fix à la racine. |
-| `/yass:squad` | Orchestration multi-agents : scouts (Explore), builders en worktrees isolés, critiques en contexte frais (reviewer + devil-advocate), le thread principal intègre. Avec des gates pour ne pas lancer d'agents inutilement. |
-| agent `yass:reviewer` | Revue lecture seule : correctness hors diff, sécurité, N+1, tests manquants, agent smells, cut list. |
-| agent `yass:implementer` | Builder d'une tranche, borné à ses `owned_paths`, rapport en 10 lignes. |
+| `/yass:flow` | Le workflow en 8 phases + LEARN, avec ses gates. Les références QA, OPTIMISE, DOCUMENTATE, SHIP et LEARN sont lues à la demande. |
+| `/yass:craft` | Smell → refactoring → pattern. SOLID en questions diagnostiques, forme Laravel native d'abord ; signale aussi la sur-ingénierie. |
+| `/yass:laravel` | Conventions Laravel (placement, règles, Pest, Pint/Larastan, smells). S'appuie sur le MCP Laravel Boost pour tout ce qui dépend de la version. Section **House rules** à personnaliser. |
+| `/yass:bug-hunt` | Capture → **MCP Stack Overflow d'abord** → fouille locale ciblée → test rouge → fix à la racine → leçon. |
+| `/yass:squad` | Équipe de sous-agents : scouts, builders en worktrees isolés, critiques en contexte frais ; le thread principal intègre. Ne se lance que si le travail se découpe vraiment. |
+| agent `yass:qa` | QA en contexte frais : alignement spec ↔ implémentation, agent-browser pour l'UI. |
+| agent `yass:reviewer` | Revue en lecture seule : bugs hors diff, sécurité, N+1, tests manquants, code à couper. |
+| agent `yass:implementer` | Builder d'une tranche, limité à ses fichiers, rapport en 10 lignes. |
+| hooks | RTK, capteur de commentaires, relance d'apprentissage (voir *Harness*). |
 
-## Décisions, et leur avocat du diable
+## Structure du repo
 
-| Source | Verdict | Pourquoi |
-|---|---|---|
-| [dstoic](https://github.com/digital-stoic-org/agent-skills) | Base, **amincie** | 18 plugins actifs en global = les descriptions de ~120 skills dans chaque session. Socle global à 4 plugins ; les domaines (philosopher, gtd, coach, biz…) s'activent par projet si besoin. |
-| [OpenSpec](https://openspec.dev/) | Plugin **dstoic `openspec`** | Choix explicite plutôt que le CLI officiel `/opsx:*`, pour ne pas faire doublon. ⚠️ `openspec-init` ne détecte pas PHP : le préciser (« stack Laravel, composer.json ») au premier `init`. |
-| [ponytail](https://github.com/dietrichgebert/ponytail) | **Installé tel quel**, mode `full` | Discipline « plus petit changement complet », hooks légers, mesurée (-50 % de code, plus de tests sur la logique risquée). |
-| [clean-code-skills](https://github.com/btseee/clean-code-skills) | **Extrait**, non installé | Même échelle YAGNI que ponytail, déclenché sur *toute* tâche de code, 21 packs de langages, scripts Python, dossier `.clean/`. Deux disciplines « always-on » se contrediraient. Le pack Laravel et la liste d'agent smells sont repris dans `yass:laravel` et `yass:reviewer`. |
-| [refactoring.guru](https://refactoring.guru/) | Skill **`craft`** | Le modèle n'a pas besoin qu'on lui réexplique le GoF ; il lui manque le *jugement* : quand un pattern se justifie, et sa forme Laravel. Le catalogue est rédigé à part (le contenu du site est protégé) et renvoie vers le site. |
-| [Stack Overflow MCP](https://agents.stackoverflow.com/mcp) | Profil `core`, utilisé par `bug-hunt` | MCP HTTP + OAuth (`/mcp` la première fois). Règle : on n'envoie que des messages d'erreur généralisés, jamais de code projet. |
-| [Sloppy](https://github.com/TeamSloppy/Sloppy) | **Écarté** | C'est un runtime multi-agents en Swift (daemon, dashboard, AGPL) : un control plane de plus, pas un skill. Ce que tu cherches, des sous-agents qui collaborent, Claude Code le fait nativement (sous-agents parallèles, worktrees). Il manquait un protocole qui se déclenche sans le demander dans le prompt : c'est `squad`. |
-| [claude-seo](https://github.com/AgricIDaniel/claude-seo) | Profil **`seo` local** | 26 skills et 19 agents : trop lourd pour être permanent. Activé le temps d'un audit, puis retiré. |
-| [Laravel Boost](https://github.com/laravel/boost) | **Standard** du profil `laravel` | Docs versionnées, schéma, routes, logs et tinker via MCP, plus des guidelines maintenues par l'équipe Laravel. `yass:laravel` ne duplique pas ce qu'elles couvrent. |
-| [ux-ui-agent-skills](https://github.com/plugin87/ux-ui-agent-skills) | Profil **`front`** | Il a un hook SessionStart et 15 skills : seulement sur les projets avec de l'UI. |
-
-**Tension assumée, ponytail vs craft** : ponytail décide *si* du code doit exister, craft décide *comment* le structurer une fois la complexité réelle. Un pattern sans smell prouvé (`file:line`, au moins deux cas présents) est refusé, et craft peut conclure « supprime l'abstraction ».
-
-## Structure
-
-```
-.claude-plugin/marketplace.json   marketplace « yass »
-plugins/yass/                     le plugin (skills + agents)
-profiles/*.json                   fragments de settings par profil (+ global.json)
-templates/CLAUDE.md               bloc workflow injecté dans les projets
-bin/yass                          installeur (bash + jq)
+```mermaid
+flowchart LR
+  R[repo] --> M[".claude-plugin/marketplace.json<br/>marketplace « yass »"]
+  R --> PL["plugins/yass/<br/>skills · agents · hooks"]
+  R --> PR["profiles/*.json<br/>un fichier par profil + global.json"]
+  R --> T["templates/CLAUDE.md<br/>bloc injecté dans les projets"]
+  R --> B["bin/yass<br/>installeur bash + jq"]
 ```
 
-Ajouter un profil = déposer un `profiles/<nom>.json` (`target`, `settings`, `mcp`, `setup`, `notes`) ; `yass` le prend en charge sans autre modification.
+Ajouter un profil = déposer un `profiles/<nom>.json` (`description`, `target`, `settings`, `mcp`, `setup`, `notes`) ; `yass` le prend en charge sans autre modification. Les étapes `setup` sont idempotentes (`unless` / `run`) : sautées si elles sont déjà faites, confirmées une à une sinon, lancées d'office avec `--yes`.
 
-## Crédits
-
-dstoic agent-skills (MIT) · ponytail (MIT) · clean-code-skills (MIT, pack Laravel adapté) · claude-seo (MIT) · ux-ui-agent-skills · refactoring.guru (référence, non copié).
+Après une modif du plugin : pousser sur GitHub, puis `/plugin` → update de `yass`.

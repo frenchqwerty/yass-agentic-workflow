@@ -128,8 +128,23 @@ active_profiles() { # a profile is active when all its plugins are enabled in it
   done
 }
 
+ensure_learnings() { # imported by the CLAUDE.md block; committed, shared with the team
+  local f="$DIR/.claude/learnings.md"
+  [[ -f $f ]] && return
+  mkdir -p "$DIR/.claude"
+  printf '%s\n' '# Learnings' '' \
+    'Une ligne par leçon : `- [n×] situation → règle (AAAA-MM-JJ)`. Vu 2× → règle dans CLAUDE.md ; règle violée → capteur (test arch, Larastan, hook). Max 30 lignes.' '' > "$f"
+  info "+ .claude/learnings.md"
+}
+
+check_tools() {
+  command -v rtk >/dev/null || info "⚠ RTK absent (compression des sorties shell) : brew install rtk"
+  command -v node >/dev/null || info "⚠ node absent (hooks ponytail)"
+}
+
 render_claude_md() {
   local md="$DIR/CLAUDE.md" block tmp profiles blockf
+  ensure_learnings
   profiles="$(active_profiles | paste -sd ',' - | sed 's/,/, /g')"
   block="$(sed "s/{{PROFILES}}/${profiles:-aucun}/" "$YASS_HOME/templates/CLAUDE.md")"
   if [[ ! -f $md ]]; then
@@ -155,11 +170,14 @@ cmd_global() {
   cp "$gs" "$gs.bak-$(date +%Y%m%d-%H%M%S)"
   json_merge "$gs" "$(jq -nc --argjson w "$want" '{enabledPlugins:$w}')"
   echo "✓ $gs mis à jour (sauvegarde .bak-* à côté)"
+  # Same source as the projects get (GitHub when the repo has a github origin), so both agree.
+  local mkt
+  mkt="$(yass_source | jq -r 'if .source == "github" then .repo else .path end')"
   if command -v claude >/dev/null; then
-    claude plugin marketplace add "$YASS_HOME" || info "marketplace yass : déjà présente ?"
+    claude plugin marketplace add "$mkt" || info "marketplace yass : déjà présente ?"
     claude plugin install yass@yass || info "installe-le à la main : /plugin install yass@yass"
   else
-    info "Puis dans Claude Code : /plugin marketplace add $YASS_HOME ; /plugin install yass@yass"
+    info "Puis dans Claude Code : /plugin marketplace add $mkt ; /plugin install yass@yass"
   fi
 }
 
@@ -186,13 +204,15 @@ case $cmd in
     echo "yass init → $DIR"
     for p in "${args[@]}"; do apply_profile "$p"; done
     render_claude_md
+    check_tools
     echo; echo "Redémarre Claude Code dans ce projet : il proposera d'installer les plugins manquants."
     ;;
   add) [[ ${#args[@]} -gt 0 ]] || die "usage: yass add <profil...>"
     for p in "${args[@]}"; do apply_profile "$p"; done; render_claude_md ;;
   rm) [[ ${#args[@]} -gt 0 ]] || die "usage: yass rm <profil...>"
     for p in "${args[@]}"; do remove_profile "$p"; done; render_claude_md ;;
-  status) echo "Profils actifs dans $DIR :"; active_profiles | sed 's/^/  ✓ /' ;;
+  status) echo "Profils actifs dans $DIR :"; active_profiles | sed 's/^/  ✓ /'
+    for t in rtk agent-browser jq node; do command -v "$t" >/dev/null && echo "  · $t ok" || echo "  · $t absent"; done ;;
   profiles) for f in "$PROFILES_DIR"/*.json; do n="$(basename "$f" .json)"; [[ $n == global ]] && continue
       printf '  %-8s [%s] %s\n' "$n" "$(jq -r .target "$f")" "$(jq -r .description "$f")"; done ;;
   global) cmd_global "${args[0]:-}" ;;

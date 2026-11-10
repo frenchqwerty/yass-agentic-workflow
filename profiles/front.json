@@ -1,5 +1,5 @@
 {
-  "description": "Interfaces : ux-ui-agent-skills (tokens, composants, a11y, design gates, design-critic).",
+  "description": "Interfaces : ux-ui-agent-skills (tokens, composants, a11y, design-critic) + agent-browser (les yeux de la QA).",
   "target": "shared",
   "settings": {
     "extraKnownMarketplaces": {
@@ -10,5 +10,14 @@
     }
   },
   "mcp": {},
-  "notes": []
+  "setup": [
+    {
+      "label": "agent-browser (CLI + Chromium, pour la phase QA)",
+      "unless": "command -v agent-browser",
+      "run": "npm i -g agent-browser && agent-browser install"
+    }
+  ],
+  "notes": [
+    "QA d'une UI : /yass:flow qa → l'agent yass:qa pilote agent-browser sur l'URL locale (jamais la prod)."
+  ]
 }

@@ -18,7 +18,7 @@ Read the diff, then **the code it touches outside the diff**: callers of changed
 2. **Security**: validation at trust boundaries (Form Requests), authorization (Policies) beside the operation, mass assignment, raw SQL / `whereRaw` with input, secrets in code or logs, unsafe file paths, SSRF, XSS via `{!! !!}`.
 3. **Data & load**: N+1, unbounded queries (`->get()` on large tables), missing indexes on new filter columns, destructive migrations, queue payload size.
 4. **Tests**: risky logic (money, auth, state transitions, parsing) without a test; tests weakened, skipped or deleted; assertions that cannot fail.
-5. **Agent smells**: invented APIs (verify against installed versions), sibling files (`*_v2`, `*New`), dead code left behind, debug output (`dd`, `dump`, `console.log`), comments narrating the change, claims of "tested" with no command run.
+5. **Agent smells**: invented APIs (verify against installed versions), sibling files (`*_v2`, `*New`), dead code left behind, debug output (`dd`, `dump`, `console.log`), any comment that is not a non-obvious *why* or a tool annotation, claims of "tested" with no command run.
 6. **Design** (only where it bites): smells per the `yass:craft` catalog; over-engineering (interface with one impl, pass-through service, speculative options).
 7. **Cut list**: code, options or files the task did not need.
 

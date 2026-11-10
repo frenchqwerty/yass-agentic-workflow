@@ -71,6 +71,7 @@ Edit this section to encode your own conventions; it overrides sections 1–5.
 - Actions: `app/Actions/{Domain}/{Verb}{Noun}.php`, method `handle()`.
 - Strict types (`declare(strict_types=1);`), `final` classes by default.
 - Pest over PHPUnit syntax.
+- No comments, and no stub docblocks such as `/** Run the migrations. */`. Docblocks only carry types that PHP cannot express (`@param Collection<int, User>`, `@return array{id: int}`) for Larastan.
 
 ---
 Adapted in part from the Laravel pack of [clean-code-skills](https://github.com/btseee/clean-code-skills) (MIT).

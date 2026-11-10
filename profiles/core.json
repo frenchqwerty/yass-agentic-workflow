@@ -1,10 +1,20 @@
 {
-  "description": "Socle dev de chaque projet : dstoic (persist + devil's advocate), cognitive, openspec, ponytail, yass, Stack Overflow MCP.",
+  "description": "Socle dev de chaque projet : dstoic (persist + devil's advocate), cognitive, openspec, ponytail, yass (flow 8 phases, hooks RTK / commentaires / apprentissage), MCP Stack Overflow.",
   "target": "shared",
   "settings": {
     "extraKnownMarketplaces": {
-      "digital-stoic-marketplace": { "source": { "source": "github", "repo": "digital-stoic-org/agent-skills" } },
-      "ponytail": { "source": { "source": "github", "repo": "DietrichGebert/ponytail" } },
+      "digital-stoic-marketplace": {
+        "source": {
+          "source": "github",
+          "repo": "digital-stoic-org/agent-skills"
+        }
+      },
+      "ponytail": {
+        "source": {
+          "source": "github",
+          "repo": "DietrichGebert/ponytail"
+        }
+      },
       "yass": "__YASS_MARKETPLACE__"
     },
     "enabledPlugins": {
@@ -14,12 +24,18 @@
       "ponytail@ponytail": true,
       "yass@yass": true
     },
-    "env": { "PONYTAIL_DEFAULT_MODE": "full" }
+    "env": {
+      "PONYTAIL_DEFAULT_MODE": "full"
+    }
   },
   "mcp": {
-    "stackoverflow": { "type": "http", "url": "https://agents.stackoverflow.com/mcp" }
+    "stackoverflow": {
+      "type": "http",
+      "url": "https://agents.stackoverflow.com/mcp"
+    }
   },
   "notes": [
-    "Stack Overflow MCP : lance /mcp dans Claude Code pour l'authentification OAuth (une seule fois)."
+    "Stack Overflow MCP : lance /mcp dans Claude Code pour l'authentification OAuth (une seule fois).",
+    "RTK requis pour la compression des sorties shell (brew install rtk) : le plugin yass branche son hook, sans toucher à ~/.claude."
   ]
 }
