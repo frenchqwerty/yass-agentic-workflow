@@ -29,7 +29,7 @@ flowchart LR
 | # | Phase | Do | Artifact | Exit gate |
 |---|---|---|---|---|
 | 1 | DEFINE | `/openspec-plan proposal`: what, why, out of scope; requirements as `#### Scenario:` GIVEN/WHEN/THEN; tag user-visible scenarios `[ui]` | `proposal.md`, `specs/*.md` | Every requirement has ≥1 observable scenario. **User approves the scope.** |
-| 2 | PLAN | `/openspec-design` (patterns only through `/yass:craft` when a smell justifies them) → `/openspec-plan tasks` → `/openspec-review` | `design.md`, `tasks.md`, `tests.md` | Review gate passed. Every task names the scenario it serves and its test. Migrations, queues, config, env and flags are listed under **Ship notes** in `design.md`. |
+| 2 | PLAN | `/openspec-design` (patterns only through `/yass:craft` when a smell justifies them; with a code graph, an **Impact** section from `graphify affected`) → `/openspec-plan tasks` → `/openspec-review` | `design.md`, `tasks.md`, `tests.md` | Review gate passed. Every task names the scenario it serves and its test. Migrations, queues, config, env and flags are listed under **Ship notes** in `design.md`. |
 | 3 | BUILD | `/openspec-develop`; ≥2 disjoint slices → `/yass:squad`. In Laravel, `yass:laravel` applies | code, `tasks.md` ticked | It compiles, lint is clean, and no comment-sensor warning is left. |
 | 4 | TEST | `/openspec-test`; one test per scenario at least (Pest feature for HTTP, unit for Actions) | `test-logs/` | Suite green. Each scenario maps to a test that would fail without the change; for money, auth and state logic, prove it (stash the fix, see red). |
 | 5 | QA | `yass:qa` agent in a fresh context → [references/qa.md](references/qa.md) | `qa.md` | Verdict `aligned`. |
@@ -58,6 +58,7 @@ At each exit, print one line and go on:
 
 - **Comments**: code explains itself. Rename, extract a well-named method, or delete. A comment survives only for a non-obvious *why* (workaround with link, invariant, external constraint) or a tool annotation (`@param array<int, User>`, `@phpstan-ignore … (reason)`, `eslint-disable-next-line … reason`). The `yass` comment sensor flags the rest after each edit.
 - **Diagrams**: Mermaid in every `.md` (design, docs, runbook, QA). Never ASCII art.
-- **Tokens**: RTK compresses shell output. If the compressed output hides what you need, re-run narrower (one test file, `--filter`, `tail -n 50`); never dump raw logs whole. Ask the Laravel Boost and Stack Overflow MCPs before reading large files or guessing.
+- **Code graph**: when `graphify-out/graph.json` exists, ask it before grep or opening source files. It drives the touchpoints in DEFINE, the Impact section in PLAN, and the call chains in DOCUMENTATE: [references/graph.md](references/graph.md).
+- **Tokens**: RTK compresses shell output. If the compressed output hides what you need, re-run narrower (one test file, `--filter`, `tail -n 50`); never dump raw logs whole. Ask the code graph and the Laravel Boost and Stack Overflow MCPs before reading large files or guessing.
 - **Subagents** only where `yass:squad`'s gate says so; the main thread integrates and owns the gates.
 - **Learning is continuous**: user corrections, recurring sensor catches and non-obvious causes go to LEARN right away, not only at the end.

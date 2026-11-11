@@ -24,6 +24,7 @@ Write the agent's report to `openspec/changes/<id>/qa.md` as is.
 
    In that case, walk each `[ui]` scenario in a real browser with `agent-browser`. Details are below.
 4. **Reverse check**: behavior in the diff that no scenario asked for is scope creep. Report it as `UNSPECIFIED`.
+5. **Blast radius** (only with `graphify-out/graph.json`): run `graphify affected "<symbol>"` on the classes and functions the diff changes. A caller outside the diff that no test exercises is `UNTESTED`.
 
 ## agent-browser protocol
 

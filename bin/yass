@@ -119,12 +119,13 @@ remove_profile() {
   echo "✗ $name retiré de ${target#"$DIR"/}"
 }
 
-active_profiles() { # a profile is active when all its plugins are enabled in its target file
+active_profiles() { # a profile is active when its plugins are enabled and its env keys set in its target file
   local f name target
   for f in "$PROFILES_DIR"/*.json; do
     name="$(basename "$f" .json)"; [[ $name == global ]] && continue
     target="$(target_file "$f")"; [[ -f $target ]] || continue
-    jq -e --slurpfile p "$f" '. as $s | [$p[0].settings.enabledPlugins | keys[] | $s.enabledPlugins[.] == true] | all' "$target" >/dev/null 2>&1 && echo "$name" || true
+    jq -e --slurpfile p "$f" '. as $s | $p[0].settings as $w
+      | [($w.enabledPlugins // {} | keys[] | $s.enabledPlugins[.] == true), ($w.env // {} | keys[] | $s.env[.] != null)] | all' "$target" >/dev/null 2>&1 && echo "$name" || true
   done
 }
 
@@ -213,7 +214,7 @@ case $cmd in
   rm) [[ ${#args[@]} -gt 0 ]] || die "usage: yass rm <profil...>"
     for p in "${args[@]}"; do remove_profile "$p"; done; render_claude_md ;;
   status) echo "Profils actifs dans $DIR :"; active_profiles | sed 's/^/  ✓ /'
-    for t in rtk agent-browser jq node; do command -v "$t" >/dev/null && echo "  · $t ok" || echo "  · $t absent"; done ;;
+    for t in rtk agent-browser graphify jq node; do command -v "$t" >/dev/null && echo "  · $t ok" || echo "  · $t absent"; done ;;
   profiles) for f in "$PROFILES_DIR"/*.json; do n="$(basename "$f" .json)"; [[ $n == global ]] && continue
       printf '  %-8s [%s] %s\n' "$n" "$(jq -r .target "$f")" "$(jq -r .description "$f")"; done ;;
   global) cmd_global "${args[0]:-}" ;;

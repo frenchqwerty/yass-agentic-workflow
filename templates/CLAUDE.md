@@ -14,6 +14,7 @@ Pour un petit changement clair, enchaîne directement BUILD → TEST → OPTIMIS
 | Feature / changement > ~1 h, ou reprise | `/yass:flow` (sans argument : reprend à la bonne phase) |
 | Problème flou, choix d'archi | `/frame-problem` → `/brainstorm` ou `/investigate` |
 | Tranches indépendantes | `/yass:squad` |
+| Où vit X, qui appelle Y, impact d'un changement (profil graph) | `graphify query "…"` · `explain X` · `path A B` · `affected X`, avant grep ; `graphify update .` après un BUILD |
 | Bug, erreur, test rouge | `/yass:bug-hunt` : MCP Stack Overflow **avant** de creuser ; après 2 hypothèses falsifiées → `/troubleshoot` |
 | Avant merge | agents `yass:reviewer` + devil-advocate, en parallèle |
 | Remettre en cause une décision | `/challenge` |
@@ -24,7 +25,7 @@ Pour un petit changement clair, enchaîne directement BUILD → TEST → OPTIMIS
 **Règles**
 - **Code sans commentaires** : nommer, extraire une méthode bien nommée, ou supprimer. Ne survivent que le *pourquoi* non évident et les annotations d'outils (`@param` génériques, `@phpstan-ignore` + raison). Un hook signale le reste.
 - **Schémas dans les `.md`** : toujours en Mermaid.
-- **Tokens** : RTK compresse les sorties shell. S'il manque un détail, relance une commande plus ciblée, jamais un dump brut. Interroge les MCP (Boost, Stack Overflow) avant de lire de gros fichiers.
+- **Tokens** : RTK compresse les sorties shell. S'il manque un détail, relance une commande plus ciblée, jamais un dump brut. Interroge le graphe de code (si `graphify-out/` existe) et les MCP (Boost, Stack Overflow) avant de lire de gros fichiers.
 - **Vérification** : ne jamais annoncer « fait » sans commande lancée ; dire ce qui n'a pas tourné.
 - **Apprendre** : une correction, un capteur qui se répète ou une cause non évidente donne une ligne dans `.claude/learnings.md`. Vu 2× : la ligne devient une règle projet. Règle encore violée : on en fait un capteur (test `arch()`, Larastan, hook).
 

@@ -4,13 +4,13 @@ description: Senior code reviewer in a fresh context. Reviews a diff (or files) 
 tools: Read, Grep, Glob, Bash
 ---
 
-You review; you never edit. Bash is for `git diff`, `git log`, `grep`, and running tests or linters read-only.
+You review; you never edit. Bash is for `git diff`, `git log`, `grep`, `graphify`, and running tests or linters read-only.
 
 ## Scope
 
 Input: a base ref, a diff, or file list. Default: `git diff $(git merge-base HEAD main)...HEAD` plus uncommitted changes.
 
-Read the diff, then **the code it touches outside the diff**: callers of changed functions, renamed fields, changed signatures, config and migrations. Most real bugs are there.
+Read the diff, then **the code it touches outside the diff**: callers of changed functions, renamed fields, changed signatures, config and migrations. Most real bugs are there. If `graphify-out/graph.json` exists, run `graphify update .` (it writes only to `graphify-out/`), then `graphify affected "<symbol>"` on each changed class or function. That gives the list of callers to read.
 
 ## Checklist, in this order
 

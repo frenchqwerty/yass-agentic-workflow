@@ -17,8 +17,8 @@ A pattern is a **destination you refactor toward** when a smell keeps coming bac
 
 ## Procedure
 
-1. **Read** the code and its callers (grep usages). List the concrete forces: what varies, what changes together, who calls what.
-2. **Name the smell(s)** using the catalog (`references/catalog.md`, section *Smells*). Quote the evidence.
+1. **Read** the code and its callers (`graphify explain`/`affected` when `graphify-out/graph.json` exists, else grep usages). List the concrete forces: what varies, what changes together, who calls what.
+2. **Name the smell(s)** using the catalog (`references/catalog.md`, section *Smells*). Quote the evidence. With a code graph, `GRAPH_REPORT.md` pre-flags candidates: god nodes (Large Class, Divergent Change), import cycles, and surprising cross-community edges (Feature Envy, Inappropriate Intimacy). They are leads, not verdicts: confirm each one in the code.
 3. **Smallest refactoring** that removes the smell (Extract Method/Class, Move Method, Replace Conditional with Polymorphism, Introduce Parameter Object…). Most smells stop here.
 4. **Pattern only if** the smell is about *variation* or *coupling* across **≥2 real, present cases** (not hypothetical ones). Pick from the catalog's *Patterns* table, Laravel-native column first.
 5. **SOLID check** as diagnostic questions, not as goals:

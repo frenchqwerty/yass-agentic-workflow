@@ -13,6 +13,7 @@ flowchart TB
     p1["core : OpenSpec · ponytail · yass · MCP Stack Overflow"]
     p2["laravel : Laravel Boost (MCP + guidelines) · PhpStorm"]
     p3["front : ux-ui-agent-skills · agent-browser"]
+    p4["graph : graphify (graphe de code, impact)"]
   end
   subgraph L["Perso · .claude/settings.local.json · à la demande"]
     l1["seo : claude-seo · yass add seo … yass rm seo"]
@@ -23,6 +24,7 @@ flowchart TB
 ## Installation (une fois)
 
 Requis : `jq`, `node` (hooks de ponytail) et **RTK** (compression des sorties shell : `brew install rtk`).
+Optionnel : `uv` (`brew install uv`) pour le profil `graph`.
 
 ```bash
 git clone git@github.com:frenchqwerty/yass-agentic-workflow.git ~/projects/yass-agentic-workflow
@@ -71,8 +73,8 @@ flowchart LR
 
 | Phase | Ce qui se passe | Livrable | Gate |
 |---|---|---|---|
-| **DEFINE** | `/openspec-plan` : quoi, pourquoi, hors périmètre ; scénarios GIVEN/WHEN/THEN, `[ui]` si visibles | `proposal.md`, `specs/` | **tu valides le périmètre** |
-| **PLAN** | `/openspec-design` (+ `/yass:craft`), tâches, revue tech lead | `design.md`, `tasks.md` | chaque tâche → un scénario + son test |
+| **DEFINE** | `/openspec-plan` : quoi, pourquoi, hors périmètre ; scénarios GIVEN/WHEN/THEN, `[ui]` si visibles ; points de contact tirés du graphe | `proposal.md`, `specs/` | **tu valides le périmètre** |
+| **PLAN** | `/openspec-design` (+ `/yass:craft`), section **Impact** (`graphify affected`), tâches, revue tech lead | `design.md`, `tasks.md` | chaque tâche → un scénario + son test |
 | **BUILD** | `/openspec-develop`, ou `/yass:squad` si les tranches sont disjointes | code | lint propre, aucun commentaire signalé |
 | **TEST** | un test Pest par scénario au minimum | `test-logs/` | suite verte |
 | **QA** | agent `yass:qa` en contexte frais : matrice scénario → test → code ; **agent-browser** parcourt les scénarios UI | `qa.md` | verdict `aligned` |
@@ -88,7 +90,8 @@ flowchart LR
 ```text
 > /yass:flow Ajouter l'export CSV des factures, filtrable par période
   DEFINE   → proposal + 4 scénarios (dont 2 [ui]) ; tu valides
-  PLAN     → Action ExportInvoices + Query object (craft) ; Ship notes : index sur invoices.issued_at
+  PLAN     → Action ExportInvoices + Query object (craft) ; Impact : InvoiceQuery → 3 appelants, 1 sans test → tâche de non-régression
+             Ship notes : index sur invoices.issued_at
   BUILD    → 2 tranches disjointes (export / UI filtres) : yass:squad, worktrees isolés
   TEST     → 4 scénarios ↔ 6 tests Pest, verts
   QA       → yass:qa : matrice OK, agent-browser filtre la période et télécharge → aligned
@@ -104,7 +107,7 @@ flowchart LR
 > /yass:bug-hunt SQLSTATE[23000]: Integrity constraint violation sur la création d'abonnement
   → capture : erreur exacte, versions, git log
   → MCP Stack Overflow d'abord, avec l'erreur anonymisée : cause connue ? on vérifie
-  → seulement ensuite : logs, Laravel Boost (last-error, database-schema), appelants
+  → seulement ensuite : logs, Laravel Boost (last-error, database-schema), appelants (graphify affected)
   → test Pest qui reproduit, fix à la racine, test vert ; cause non évidente → learnings
 ```
 
@@ -135,7 +138,7 @@ flowchart LR
     g3[skills laravel · craft · flow]
   end
   subgraph Capteurs["Capteurs (après avoir agi)"]
-    c1["calculés : tests, Pint, Larastan,<br/>tests arch(), hook commentaires"]
+    c1["calculés : tests, Pint, Larastan,<br/>tests arch(), hook commentaires,<br/>graphify affected"]
     c2["inférentiels : yass:reviewer, yass:qa,<br/>devil-advocate, design-critic"]
   end
   Guides --> A((agent)) --> Capteurs
@@ -150,6 +153,8 @@ Les hooks du plugin `yass` :
 |---|---|---|
 | `PreToolUse` Bash → RTK | réécrit les commandes pour compresser leur sortie (`rtk git`, `rtk pest`…) | partout, sans effet si RTK est absent |
 | `PostToolUse` Edit/Write → capteur commentaires | signale les commentaires ajoutés au code ; garde le *pourquoi* non évident et les annotations d'outils (`@param` génériques, `@phpstan-ignore`) | projets yass |
+| `PreToolUse` Bash/Grep/Read/Glob → garde-fou graphe | avant un grep ou la lecture d'un fichier source, rappelle `graphify query` (rappel plafonné par agent, jamais bloquant) | projets yass avec `graphify-out/graph.json` |
+| `SessionStart` → graphe frais | reconstruit le graphe en arrière-plan (incrémental, AST, sans LLM) ; après un compact, le rappelle | idem |
 | `UserPromptSubmit` → relance d'apprentissage | si ton message ressemble à une correction ou à une règle durable (« non, … », « désormais… »), rappelle à l'agent de consigner la leçon | projets yass |
 
 ## Activer le front (interfaces)
@@ -174,6 +179,40 @@ Redémarre Claude Code, puis :
 ```
 
 Pour le retirer : `yass rm front`.
+
+## Activer le graphe de code
+
+Pour un projet de taille moyenne ou plus, ou une base que tu ne connais pas. [graphify](https://github.com/Graphify-Labs/graphify) parse le code en local avec tree-sitter : classes, méthodes, appels, imports, héritage, regroupés en communautés. Il n'appelle aucun LLM et ne crée pas de base vectorielle. L'agent interroge ce graphe au lieu de faire des grep et de lire des fichiers entiers, et il voit l'impact d'un changement avant de l'écrire.
+
+Le profil est **partagé**. Il n'active aucun plugin : il pose un marqueur, et c'est le plugin `yass` qui branche les hooks. Un coéquipier sans graphify n'y perd rien, puisque tout reste sans effet chez lui.
+
+```bash
+yass add graph
+# ✓ graph → .claude/settings.json
+#   ? graphify (CLI, via uv) → uv tool install --force graphifyy  [y/N]
+#   ? graphify-out/ ignoré par git → printf 'graphify-out/\n' >> .gitignore  [y/N]
+#   ? construction du graphe (AST, sans LLM) → graphify update .  [y/N]
+```
+
+Où il sert :
+
+| Moment | Ce que fait le graphe |
+|---|---|
+| DEFINE | `graphify query` sur les noms du domaine : points de contact existants dans `proposal.md` |
+| PLAN | `graphify affected` sur chaque symbole modifié : section **Impact** (Mermaid) dans `design.md`, tâche de non-régression pour chaque appelant non couvert, devil-advocate si un god node est touché |
+| BUILD (squad) | découpage des tranches selon les communautés, disjonction vérifiée avec `affected` |
+| QA, revue | `affected` sur le diff : appelants hors diff sans test → `UNTESTED` |
+| DOCUMENTATE | `graphify path A B` : squelette du `sequenceDiagram` |
+| bug-hunt, craft | appelants et chemin des données ; god nodes et cycles d'imports comme pistes de smells |
+
+```text
+> graphify query "comment l'abonnement crée la facture ?"
+> graphify affected "InvoiceQuery" --depth 3
+> graphify path "SubscriptionController" "InvoiceMailer"
+> open graphify-out/graph.html                 vue interactive
+```
+
+`graphify-out/` n'est pas commité : le graphe est réécrit en entier à chaque build, et chacun le reconstruit en quelques secondes. Ne lance pas `graphify claude install` dans un projet yass : cette commande écrit un chemin absolu dans `.claude/settings.json`, que l'équipe partage. Pour le retirer : `yass rm graph && rm -rf graphify-out`.
 
 ## Activer le SEO (à la demande)
 
@@ -214,7 +253,7 @@ yass rm seo
 | agent `yass:qa` | QA en contexte frais : alignement spec ↔ implémentation, agent-browser pour l'UI. |
 | agent `yass:reviewer` | Revue en lecture seule : bugs hors diff, sécurité, N+1, tests manquants, code à couper. |
 | agent `yass:implementer` | Builder d'une tranche, limité à ses fichiers, rapport en 10 lignes. |
-| hooks | RTK, capteur de commentaires, relance d'apprentissage (voir *Harness*). |
+| hooks | RTK, capteur de commentaires, garde-fou et rafraîchissement du graphe de code, relance d'apprentissage (voir *Harness*). |
 
 ## Structure du repo
 

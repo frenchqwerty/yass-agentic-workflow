@@ -28,7 +28,7 @@ Otherwise do it solo, and say so in one line.
 
 ## Protocol
 
-1. **Decompose** (lead). Write the split: per slice → goal, `owned_paths`, contract it relies on. Shared contracts (migrations, interfaces, DTOs, route names, enums) are built **first, sequentially, by the lead** — builders never negotiate a contract between themselves.
+1. **Decompose** (lead). Write the split: per slice → goal, `owned_paths`, contract it relies on. Shared contracts (migrations, interfaces, DTOs, route names, enums) are built **first, sequentially, by the lead** — builders never negotiate a contract between themselves. With a code graph, start the cut from its communities (`GRAPH_REPORT.md`) and check it: `graphify affected` on each slice's entry symbols must not reach another slice's `owned_paths` except through a listed contract.
 2. **Gate the plan** — one checkpoint with the human: show the split in ≤10 lines. In parallel, send the plan to the Devil. Fold its strongest objection into the plan or reject it with a reason.
 3. **Fan out** — all builders in **one message** (parallel tool calls), each with the brief below.
 4. **Integrate** (lead) — merge worktree branches one by one, run the test suite and linters after each merge. Conflicts mean the split was wrong: fix it in the lead, note it.
@@ -53,7 +53,7 @@ report:            ≤10 lines: done / files touched / tests run + result / skip
 
 - Two agents never write the same path. If unavoidable, it is one slice.
 - No nested squads; builders do not spawn agents.
-- Briefs carry context explicitly: a builder has not seen this conversation.
+- Briefs carry context explicitly: a builder has not seen this conversation. With a code graph, scout and builder briefs include the graph line from `yass:flow`'s `references/graph.md`.
 - Model choice: scouts and builders on routine slices may run `sonnet`; reviewer and devil inherit the lead's model.
 - Never relay a sub-agent's claim as verified: the lead re-runs the tests itself.
 

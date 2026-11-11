@@ -35,7 +35,7 @@ If the `stackoverflow` MCP is connected (run `/mcp` once to authenticate), query
 - **Logs**: `storage/logs/laravel.log` (tail, not cat) and `php artisan queue:failed`.
 - **Laravel Boost**: `last-error`, `read-log-entries`, `browser-logs`, `database-schema`, `tinker`.
 - **UI bug**: reproduce with `agent-browser` (`console`, `errors`, `snapshot`).
-- **Callers**: grep every caller of the failing function. The bug often lives where the data is produced, not where it explodes.
+- **Callers**: with a code graph (`graphify-out/graph.json`), use `graphify affected "<function>"`, and `graphify path "<entry point>" "<function>"` for the route the data took. Otherwise grep every caller of the failing function. The bug often lives where the data is produced, not where it explodes.
 - **Regressions**: `git log -S'<symbol>'` or `git bisect run <test command>`.
 
 ## 4. Prove, then fix

@@ -1,0 +1,32 @@
+{
+  "description": "Graphe de code : graphify (AST tree-sitter, sans LLM) pour l'impact, les appelants et les plans ; le hook yass le rafraîchit et oriente vers lui avant grep.",
+  "target": "shared",
+  "settings": {
+    "env": {
+      "YASS_GRAPH": "1"
+    }
+  },
+  "mcp": {},
+  "setup": [
+    {
+      "label": "graphify (CLI, via uv)",
+      "unless": "graphify --version",
+      "run": "uv tool install --force graphifyy"
+    },
+    {
+      "label": "graphify-out/ ignoré par git",
+      "unless": "git check-ignore -q graphify-out/graph.json",
+      "run": "printf 'graphify-out/\\n' >> .gitignore"
+    },
+    {
+      "label": "construction du graphe (AST, sans LLM)",
+      "unless": "test -f graphify-out/graph.json",
+      "run": "graphify update ."
+    }
+  ],
+  "notes": [
+    "Ne lance pas `graphify claude install` dans ce projet : le plugin yass branche déjà son garde-fou, sans chemin absolu dans .claude/settings.json.",
+    "Le graphe se rafraîchit à chaque démarrage de session ; après un gros refactor qui supprime du code : graphify update . --force",
+    "Pour le retirer complètement : yass rm graph && rm -rf graphify-out"
+  ]
+}
