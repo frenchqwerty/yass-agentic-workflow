@@ -6,7 +6,7 @@ usage() {
   cat <<'EOF'
 yass — environnement Claude Code portable, projet par projet
 
-  yass init   [profils...] [-C dir] [--yes]   socle + profils (défaut : core, + laravel si détecté)
+  yass init   [profils...] [-C dir] [--yes]   socle + graphe de code + profils (défaut : core, + laravel si détecté)
   yass add    <profil...>  [-C dir]   active un ou plusieurs profils
   yass rm     <profil...>  [-C dir]   désactive un ou plusieurs profils
   yass status [-C dir]                profils actifs dans le projet
@@ -119,13 +119,12 @@ remove_profile() {
   echo "✗ $name retiré de ${target#"$DIR"/}"
 }
 
-active_profiles() { # a profile is active when its plugins are enabled and its env keys set in its target file
+active_profiles() { # a profile is active when all its plugins are enabled in its target file
   local f name target
   for f in "$PROFILES_DIR"/*.json; do
     name="$(basename "$f" .json)"; [[ $name == global ]] && continue
     target="$(target_file "$f")"; [[ -f $target ]] || continue
-    jq -e --slurpfile p "$f" '. as $s | $p[0].settings as $w
-      | [($w.enabledPlugins // {} | keys[] | $s.enabledPlugins[.] == true), ($w.env // {} | keys[] | $s.env[.] != null)] | all' "$target" >/dev/null 2>&1 && echo "$name" || true
+    jq -e --slurpfile p "$f" '. as $s | [$p[0].settings.enabledPlugins | keys[] | $s.enabledPlugins[.] == true] | all' "$target" >/dev/null 2>&1 && echo "$name" || true
   done
 }
 
@@ -141,6 +140,7 @@ ensure_learnings() { # imported by the CLAUDE.md block; committed, shared with t
 check_tools() {
   command -v rtk >/dev/null || info "⚠ RTK absent (compression des sorties shell) : brew install rtk"
   command -v node >/dev/null || info "⚠ node absent (hooks ponytail)"
+  command -v uv >/dev/null || command -v graphify >/dev/null || info "⚠ uv absent (installe graphify, le graphe de code) : brew install uv"
 }
 
 render_claude_md() {

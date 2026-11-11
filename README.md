@@ -10,10 +10,9 @@ flowchart TB
     g1["contexte (save/load) · commits · devil's advocate<br/>résolution de problèmes (frame, troubleshoot, challenge…)<br/>outillage · yass (+ hooks RTK)"]
   end
   subgraph P["Projet · .claude/settings.json · commité · yass init"]
-    p1["core : OpenSpec · ponytail · yass · MCP Stack Overflow"]
+    p1["core : OpenSpec · ponytail · yass · graphe de code graphify · MCP Stack Overflow"]
     p2["laravel : Laravel Boost (MCP + guidelines) · PhpStorm"]
     p3["front : ux-ui-agent-skills · agent-browser"]
-    p4["graph : graphify (graphe de code, impact)"]
   end
   subgraph L["Perso · .claude/settings.local.json · à la demande"]
     l1["seo : claude-seo · yass add seo … yass rm seo"]
@@ -23,8 +22,7 @@ flowchart TB
 
 ## Installation (une fois)
 
-Requis : `jq`, `node` (hooks de ponytail) et **RTK** (compression des sorties shell : `brew install rtk`).
-Optionnel : `uv` (`brew install uv`) pour le profil `graph`.
+Requis : `jq`, `node` (hooks de ponytail), **RTK** (compression des sorties shell : `brew install rtk`) et **uv** (installe graphify, le graphe de code : `brew install uv`).
 
 ```bash
 git clone git@github.com:frenchqwerty/yass-agentic-workflow.git ~/projects/yass-agentic-workflow
@@ -42,14 +40,14 @@ C'est le plugin `yass` qui branche RTK, par un hook : `~/.claude` n'est pas modi
 
 ```bash
 cd ~/projects/mon-app
-yass init              # core, + laravel si composer.json requiert laravel/framework
+yass init              # core (+ graphe de code), + laravel si composer.json requiert laravel/framework
                        #   → propose d'installer Laravel Boost (composer + boost:install)
 yass init --yes        # idem, sans confirmation
 yass status            # profils actifs + outils présents (rtk, agent-browser…)
 yass profiles          # profils disponibles
 ```
 
-`yass init` écrit quatre choses :
+`yass init` installe graphify et construit le graphe de code (voir plus bas), puis écrit quatre choses :
 
 - `.claude/settings.json` : marketplaces et plugins du projet. Il est commité, donc un coéquipier qui clone le projet se voit proposer l'installation au démarrage de Claude Code.
 - `.mcp.json` : le serveur Stack Overflow, et celui de Laravel Boost (ajouté par `boost:install`).
@@ -157,6 +155,39 @@ Les hooks du plugin `yass` :
 | `SessionStart` → graphe frais | reconstruit le graphe en arrière-plan (incrémental, AST, sans LLM) ; après un compact, le rappelle | idem |
 | `UserPromptSubmit` → relance d'apprentissage | si ton message ressemble à une correction ou à une règle durable (« non, … », « désormais… »), rappelle à l'agent de consigner la leçon | projets yass |
 
+## Le graphe de code (embarqué)
+
+Installé et construit par `yass init`, dans tous les projets. [graphify](https://github.com/Graphify-Labs/graphify) parse le code en local avec tree-sitter : classes, méthodes, appels, imports, héritage, regroupés en communautés. Il n'appelle aucun LLM et ne crée pas de base vectorielle. L'agent interroge ce graphe au lieu de faire des grep et de lire des fichiers entiers, et il voit l'impact d'un changement avant de l'écrire.
+
+```bash
+yass init
+#   ? graphify (graphe de code, CLI via uv) → uv tool install --force graphifyy  [y/N]
+#   ? graphify-out/ ignoré par git → printf 'graphify-out/\n' >> .gitignore  [y/N]
+#   ? construction du graphe de code (AST, sans LLM) → graphify update .  [y/N]
+```
+
+Le plugin `yass` branche les hooks : rappel de `graphify query` avant un grep, graphe reconstruit en arrière-plan à chaque démarrage de session. Un coéquipier qui n'a pas encore graphify n'y perd rien : tout reste sans effet chez lui jusqu'à son `yass init`.
+
+Où il sert :
+
+| Moment | Ce que fait le graphe |
+|---|---|
+| DEFINE | `graphify query` sur les noms du domaine : points de contact existants dans `proposal.md` |
+| PLAN | `graphify affected` sur chaque symbole modifié : section **Impact** (Mermaid) dans `design.md`, tâche de non-régression pour chaque appelant non couvert, devil-advocate si un god node est touché |
+| BUILD (squad) | découpage des tranches selon les communautés, disjonction vérifiée avec `affected` |
+| QA, revue | `affected` sur le diff : appelants hors diff sans test → `UNTESTED` |
+| DOCUMENTATE | `graphify path A B` : squelette du `sequenceDiagram` |
+| bug-hunt, craft | appelants et chemin des données ; god nodes et cycles d'imports comme pistes de smells |
+
+```text
+> graphify query "comment l'abonnement crée la facture ?"
+> graphify affected "InvoiceQuery" --depth 3
+> graphify path "SubscriptionController" "InvoiceMailer"
+> open graphify-out/graph.html                 vue interactive
+```
+
+`graphify-out/` n'est pas commité : le graphe est réécrit en entier à chaque build, et chacun le reconstruit en quelques secondes. Ne lance pas `graphify claude install` dans un projet yass : cette commande écrit un chemin absolu dans `.claude/settings.json`, que l'équipe partage.
+
 ## Activer le front (interfaces)
 
 Pour un projet avec de l'UI. Le profil est **partagé** : il est commité, et l'équipe l'a aussi. Il propose d'installer **agent-browser** (CLI + Chromium), qui donne des yeux à la phase QA.
@@ -179,40 +210,6 @@ Redémarre Claude Code, puis :
 ```
 
 Pour le retirer : `yass rm front`.
-
-## Activer le graphe de code
-
-Pour un projet de taille moyenne ou plus, ou une base que tu ne connais pas. [graphify](https://github.com/Graphify-Labs/graphify) parse le code en local avec tree-sitter : classes, méthodes, appels, imports, héritage, regroupés en communautés. Il n'appelle aucun LLM et ne crée pas de base vectorielle. L'agent interroge ce graphe au lieu de faire des grep et de lire des fichiers entiers, et il voit l'impact d'un changement avant de l'écrire.
-
-Le profil est **partagé**. Il n'active aucun plugin : il pose un marqueur, et c'est le plugin `yass` qui branche les hooks. Un coéquipier sans graphify n'y perd rien, puisque tout reste sans effet chez lui.
-
-```bash
-yass add graph
-# ✓ graph → .claude/settings.json
-#   ? graphify (CLI, via uv) → uv tool install --force graphifyy  [y/N]
-#   ? graphify-out/ ignoré par git → printf 'graphify-out/\n' >> .gitignore  [y/N]
-#   ? construction du graphe (AST, sans LLM) → graphify update .  [y/N]
-```
-
-Où il sert :
-
-| Moment | Ce que fait le graphe |
-|---|---|
-| DEFINE | `graphify query` sur les noms du domaine : points de contact existants dans `proposal.md` |
-| PLAN | `graphify affected` sur chaque symbole modifié : section **Impact** (Mermaid) dans `design.md`, tâche de non-régression pour chaque appelant non couvert, devil-advocate si un god node est touché |
-| BUILD (squad) | découpage des tranches selon les communautés, disjonction vérifiée avec `affected` |
-| QA, revue | `affected` sur le diff : appelants hors diff sans test → `UNTESTED` |
-| DOCUMENTATE | `graphify path A B` : squelette du `sequenceDiagram` |
-| bug-hunt, craft | appelants et chemin des données ; god nodes et cycles d'imports comme pistes de smells |
-
-```text
-> graphify query "comment l'abonnement crée la facture ?"
-> graphify affected "InvoiceQuery" --depth 3
-> graphify path "SubscriptionController" "InvoiceMailer"
-> open graphify-out/graph.html                 vue interactive
-```
-
-`graphify-out/` n'est pas commité : le graphe est réécrit en entier à chaque build, et chacun le reconstruit en quelques secondes. Ne lance pas `graphify claude install` dans un projet yass : cette commande écrit un chemin absolu dans `.claude/settings.json`, que l'équipe partage. Pour le retirer : `yass rm graph && rm -rf graphify-out`.
 
 ## Activer le SEO (à la demande)
 

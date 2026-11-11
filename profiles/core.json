@@ -1,5 +1,5 @@
 {
-  "description": "Socle dev de chaque projet : dstoic (persist + devil's advocate), cognitive, openspec, ponytail, yass (flow 8 phases, hooks RTK / commentaires / apprentissage), MCP Stack Overflow.",
+  "description": "Socle dev de chaque projet : dstoic (persist + devil's advocate), cognitive, openspec, ponytail, yass (flow 8 phases, hooks RTK / commentaires / graphe / apprentissage), graphe de code graphify, MCP Stack Overflow.",
   "target": "shared",
   "settings": {
     "extraKnownMarketplaces": {
@@ -38,8 +38,26 @@
       "url": "https://agents.stackoverflow.com/mcp"
     }
   },
+  "setup": [
+    {
+      "label": "graphify (graphe de code, CLI via uv)",
+      "unless": "graphify --version",
+      "run": "uv tool install --force graphifyy"
+    },
+    {
+      "label": "graphify-out/ ignoré par git",
+      "unless": "git check-ignore -q graphify-out/graph.json",
+      "run": "printf 'graphify-out/\\n' >> .gitignore"
+    },
+    {
+      "label": "construction du graphe de code (AST, sans LLM)",
+      "unless": "test -f graphify-out/graph.json",
+      "run": "graphify update ."
+    }
+  ],
   "notes": [
     "Stack Overflow MCP : lance /mcp dans Claude Code pour l'authentification OAuth (une seule fois).",
-    "RTK requis pour la compression des sorties shell (brew install rtk) : le plugin yass branche son hook, sans toucher à ~/.claude."
+    "RTK requis pour la compression des sorties shell (brew install rtk) : le plugin yass branche son hook, sans toucher à ~/.claude.",
+    "Graphe de code : rafraîchi à chaque démarrage de session par le hook yass. Ne lance pas `graphify claude install` (chemin absolu dans .claude/settings.json) ; après un refactor qui supprime du code : graphify update . --force"
   ]
 }

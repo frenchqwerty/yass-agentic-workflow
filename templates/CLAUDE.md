@@ -14,7 +14,7 @@ Pour un petit changement clair, enchaîne directement BUILD → TEST → OPTIMIS
 | Feature / changement > ~1 h, ou reprise | `/yass:flow` (sans argument : reprend à la bonne phase) |
 | Problème flou, choix d'archi | `/frame-problem` → `/brainstorm` ou `/investigate` |
 | Tranches indépendantes | `/yass:squad` |
-| Où vit X, qui appelle Y, impact d'un changement (profil graph) | `graphify query "…"` · `explain X` · `path A B` · `affected X`, avant grep ; `graphify update .` après un BUILD |
+| Où vit X, qui appelle Y, impact d'un changement | `graphify query "…"` · `explain X` · `path A B` · `affected X`, avant grep ; `graphify update .` après un BUILD |
 | Bug, erreur, test rouge | `/yass:bug-hunt` : MCP Stack Overflow **avant** de creuser ; après 2 hypothèses falsifiées → `/troubleshoot` |
 | Avant merge | agents `yass:reviewer` + devil-advocate, en parallèle |
 | Remettre en cause une décision | `/challenge` |

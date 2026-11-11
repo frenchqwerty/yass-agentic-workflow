@@ -1,6 +1,6 @@
 # Code graph (graphify)
 
-Applies when `graphify-out/graph.json` exists (profile `graph`). The graph is an AST map of the project: classes, methods, calls, imports, inheritance, and clusters of related code (communities). Each edge is `EXTRACTED` (parsed) or `INFERRED` (guessed: verify it in the file before relying on it).
+Applies when `graphify-out/graph.json` exists (installed by `yass init`). The graph is an AST map of the project: classes, methods, calls, imports, inheritance, and clusters of related code (communities). Each edge is `EXTRACTED` (parsed) or `INFERRED` (guessed: verify it in the file before relying on it).
 
 The graph answers *where* and *what connects*. Files answer *what exactly*. Ask the graph first, then read only the lines it points to.
 
