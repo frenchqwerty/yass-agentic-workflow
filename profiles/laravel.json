@@ -1,5 +1,5 @@
 {
-  "description": "Projet Laravel : Laravel Boost (MCP docs/schema/logs/tinker + guidelines versionnées) + intégration PhpStorm.",
+  "description": "Projet Laravel : Laravel Boost (MCP docs, schéma, logs + guidelines versionnées) + intégration PhpStorm.",
   "target": "shared",
   "settings": {
     "extraKnownMarketplaces": {

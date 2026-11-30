@@ -9,12 +9,17 @@ Priority on conflict: project `CLAUDE.md` > **House rules** below > Laravel Boos
 
 ## 0. Laravel Boost first, memory last
 
-Laravel Boost is standard on every Laravel project (installed by `yass init` / `yass add laravel`). Use its MCP before guessing:
+Laravel Boost is standard on every Laravel project (installed by `yass init` / `yass add laravel`). Use its MCP before guessing. Its tools change between versions: call only those exposed in this session, never one from memory. If none covers the need, use the fallback.
 
-- `search-docs`: version-specific docs for Laravel and ecosystem packages. Use before any API you are not sure of.
-- `application-info`, `database-schema`, `list-routes`, `get-config`, `list-artisan-commands`: facts about *this* app.
-- `tinker`, `database-query`: check behavior and data instead of assuming.
-- `last-error`, `read-log-entries`, `browser-logs`: debugging (see `yass:bug-hunt`).
+| Need | Fallback without a Boost tool |
+|---|---|
+| Docs for the installed version (Boost `search-docs`), before any API you are not sure of | official docs for the version in `composer.lock` |
+| App and package versions | `php artisan about`, `composer.lock` |
+| Routes · commands | `php artisan route:list` · `php artisan list` |
+| One config value | `php artisan config:show <file>.<key>`: never a whole file, never a secret |
+| Schema | `php artisan db:show`, `php artisan db:table <table>` |
+| Behavior and data, read-only and local only | `php artisan tinker --execute='…'` |
+| Last error, logs (see `yass:bug-hunt`) | `tail -n 50 storage/logs/laravel.log` |
 
 Boost MCP missing → say so once and propose `composer require laravel/boost --dev && php artisan boost:install`; meanwhile read `composer.lock` for versions.
 

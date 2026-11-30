@@ -9,7 +9,8 @@ yass — environnement Claude Code portable, projet par projet
   yass init   [profils...] [-C dir] [--yes]   socle + graphe de code + profils (défaut : core, + laravel si détecté)
   yass add    <profil...>  [-C dir]   active un ou plusieurs profils
   yass rm     <profil...>  [-C dir]   désactive un ou plusieurs profils
-  yass status [-C dir]                profils actifs dans le projet
+  yass update [-C dir] [--no-plugins] plugin yass à jour, MCP abandonnés retirés, bloc CLAUDE.md régénéré
+  yass status [-C dir]                profils actifs, versions de yass, plugins manquants
   yass profiles                       liste les profils disponibles
   yass global [--apply]               compare / applique le socle global minimal (~/.claude)
 
@@ -119,6 +120,65 @@ remove_profile() {
   echo "✗ $name retiré de ${target#"$DIR"/}"
 }
 
+# Drop MCP servers yass no longer ships. json_merge only adds, so each one is listed in a profile's `retired.mcp`
+# with the exact config yass wrote; a customised entry belongs to the project and is kept.
+prune_retired() {
+  local mcp="$DIR/.mcp.json" retired name tmp
+  [[ -f $mcp ]] || return 0
+  retired="$(jq -sc 'map(.retired.mcp // {}) | add' "$PROFILES_DIR"/*.json)"
+  while IFS= read -r name; do
+    if jq -e --arg n "$name" --argjson r "$retired" '(.mcpServers // {})[$n] == $r[$n]' "$mcp" >/dev/null; then
+      tmp="$(mktemp)"
+      jq --arg n "$name" 'del(.mcpServers[$n])' "$mcp" > "$tmp" && mv "$tmp" "$mcp"
+      info "- .mcp.json : $name (abandonné par yass)"
+    elif jq -e --arg n "$name" '.mcpServers // {} | has($n)' "$mcp" >/dev/null; then
+      info "⚠ .mcp.json : $name n'est plus fourni par yass, mais sa config est personnalisée : conservé"
+    fi
+  done < <(jq -r 'keys[]' <<<"$retired")
+}
+
+project_plugins() { # installed plugins that apply to $DIR: user scope, or project/local scope of this very directory
+  local list
+  list="$(cd "$DIR" && claude plugin list --json </dev/null)" || return 1
+  jq -c --arg d "$(cd "$DIR" && pwd -P)" --arg l "$DIR" \
+    '[.[] | select(.scope == "user" or .projectPath == $d or .projectPath == $l)]' <<<"$list"
+}
+
+plugin_health() {
+  local plugins want scope version files=() f
+  command -v claude >/dev/null || { info "⚠ claude absent : plugins non vérifiés"; return 0; }
+  plugins="$(project_plugins)" || { info "⚠ claude plugin list a échoué : plugins non vérifiés"; return 0; }
+  want="$(jq -r .version "$YASS_HOME/plugins/yass/.claude-plugin/plugin.json")"
+  echo "Plugins (yass dans ce dépôt : $want) :"
+  while IFS=$'\t' read -r scope version; do
+    if [[ $version == "$want" ]]; then info "✓ yass $version ($scope)"
+    else info "⚠ yass $version ($scope) ≠ $want → yass update (après avoir poussé le dépôt)"; fi
+  done < <(jq -r '.[] | select(.id == "yass@yass") | [.scope, .version] | @tsv' <<<"$plugins")
+  for f in "$DIR/.claude/settings.json" "$DIR/.claude/settings.local.json"; do
+    if [[ -f $f ]]; then files+=("$f"); fi
+  done
+  [[ ${#files[@]} -gt 0 ]] || return 0
+  jq -rn --argjson p "$plugins" '
+    reduce inputs as $s ({}; reduce ($s.enabledPlugins // {} | to_entries[]) as $e (.;
+      .[$e.key] = {on: $e.value, scope: (if input_filename | endswith("settings.local.json") then "local" else "project" end)}))
+    | to_entries[] | .key as $k | select(.value.on == true and ([$p[].id] | index($k) | not))
+    | "  ⚠ plugin manquant : \($k) → claude plugin install \($k) --scope \(.value.scope)"' "${files[@]}"
+}
+
+# Only the yass plugin: third-party plugins are updated by hand, after reading what changed.
+update_yass_plugin() {
+  local plugins scopes scope failed=0
+  command -v claude >/dev/null || { info "⚠ claude absent : plugin yass non mis à jour"; return 1; }
+  (cd "$DIR" && claude plugin marketplace update yass </dev/null) || { info "✗ marketplace yass non rafraîchie"; return 1; }
+  plugins="$(project_plugins)" || { info "✗ claude plugin list a échoué"; return 1; }
+  scopes="$(jq -r '.[] | select(.id == "yass@yass") | .scope' <<<"$plugins")"
+  [[ -n $scopes ]] || { info "✗ yass n'est pas installé : claude plugin install yass@yass"; return 1; }
+  for scope in $scopes; do
+    (cd "$DIR" && claude plugin update yass@yass --scope "$scope" </dev/null) || { info "✗ échec de la mise à jour ($scope)"; failed=1; }
+  done
+  return "$failed"
+}
+
 active_profiles() { # a profile is active when all its plugins are enabled in its target file
   local f name target
   for f in "$PROFILES_DIR"/*.json; do
@@ -138,7 +198,7 @@ ensure_learnings() { # imported by the CLAUDE.md block; committed, shared with t
 }
 
 check_tools() {
-  command -v rtk >/dev/null || info "⚠ RTK absent (compression des sorties shell) : brew install rtk"
+  command -v rtk >/dev/null || info "· RTK absent (optionnel, compresse les sorties longues à la demande) : brew install rtk"
   command -v node >/dev/null || info "⚠ node absent (hooks ponytail)"
   command -v uv >/dev/null || command -v graphify >/dev/null || info "⚠ uv absent (installe graphify, le graphe de code) : brew install uv"
 }
@@ -158,6 +218,21 @@ render_claude_md() {
   else
     printf '\n%s\n' "$block" >> "$md"; info "+ CLAUDE.md : bloc yass ajouté"
   fi
+}
+
+refresh_project() { prune_retired; render_claude_md; }
+
+cmd_update() {
+  local failed=0
+  grep -qs '^<!-- yass:begin' "$DIR/CLAUDE.md" || die "$DIR n'est pas un projet yass (lance d'abord : yass init)"
+  echo "yass update → $DIR"
+  refresh_project
+  if [[ $NO_PLUGINS == 0 ]]; then
+    update_yass_plugin || failed=1
+    plugin_health
+    if [[ $failed == 0 ]]; then echo "Redémarre Claude Code pour charger la nouvelle version."; fi
+  fi
+  return "$failed"
 }
 
 cmd_global() {
@@ -186,11 +261,12 @@ cmd_global() {
 # --- argument parsing ---
 [[ $# -gt 0 ]] || { usage; exit 0; }
 cmd=$1; shift
-DIR="$PWD"; YES=0; args=()
+DIR="$PWD"; YES=0; NO_PLUGINS=0; args=()
 while [[ $# -gt 0 ]]; do
   case $1 in
     -C) DIR="$(cd "$2" && pwd)"; shift 2 ;;
     -y|--yes) YES=1; shift ;;
+    --no-plugins) NO_PLUGINS=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) args+=("$1"); shift ;;
   esac
@@ -205,16 +281,18 @@ case $cmd in
     [[ " ${args[*]} " == *" core "* ]] || args=(core "${args[@]}")
     echo "yass init → $DIR"
     for p in "${args[@]}"; do apply_profile "$p"; done
-    render_claude_md
+    refresh_project
     check_tools
     echo; echo "Redémarre Claude Code dans ce projet : il proposera d'installer les plugins manquants."
     ;;
   add) [[ ${#args[@]} -gt 0 ]] || die "usage: yass add <profil...>"
-    for p in "${args[@]}"; do apply_profile "$p"; done; render_claude_md ;;
+    for p in "${args[@]}"; do apply_profile "$p"; done; refresh_project ;;
   rm) [[ ${#args[@]} -gt 0 ]] || die "usage: yass rm <profil...>"
-    for p in "${args[@]}"; do remove_profile "$p"; done; render_claude_md ;;
+    for p in "${args[@]}"; do remove_profile "$p"; done; refresh_project ;;
+  update) cmd_update ;;
   status) echo "Profils actifs dans $DIR :"; active_profiles | sed 's/^/  ✓ /'
-    for t in rtk agent-browser graphify jq node; do command -v "$t" >/dev/null && echo "  · $t ok" || echo "  · $t absent"; done ;;
+    for t in rtk agent-browser graphify jq node; do command -v "$t" >/dev/null && echo "  · $t ok" || echo "  · $t absent"; done
+    plugin_health ;;
   profiles) for f in "$PROFILES_DIR"/*.json; do n="$(basename "$f" .json)"; [[ $n == global ]] && continue
       printf '  %-8s [%s] %s\n' "$n" "$(jq -r .target "$f")" "$(jq -r .description "$f")"; done ;;
   global) cmd_global "${args[0]:-}" ;;

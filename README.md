@@ -7,10 +7,10 @@ Principe : un socle minimal chargé partout, le reste activé par **profil**, un
 ```mermaid
 flowchart TB
   subgraph G["Global · ~/.claude · toujours chargé"]
-    g1["contexte (save/load) · commits · devil's advocate<br/>résolution de problèmes (frame, troubleshoot, challenge…)<br/>outillage · yass (+ hooks RTK)"]
+    g1["contexte (save/load) · commits · devil's advocate<br/>résolution de problèmes (frame, troubleshoot, challenge…)<br/>outillage · yass"]
   end
   subgraph P["Projet · .claude/settings.json · commité · yass init"]
-    p1["core : OpenSpec · ponytail · yass · graphe de code graphify · MCP Stack Overflow"]
+    p1["core : OpenSpec · ponytail · yass · graphe de code graphify"]
     p2["laravel : Laravel Boost (MCP + guidelines) · PhpStorm"]
     p3["front : ux-ui-agent-skills · agent-browser"]
   end
@@ -22,7 +22,7 @@ flowchart TB
 
 ## Installation (une fois)
 
-Requis : `jq`, `node` (hooks de ponytail), **RTK** (compression des sorties shell : `brew install rtk`) et **uv** (installe graphify, le graphe de code : `brew install uv`).
+Requis : `jq`, `node` (hooks de ponytail) et **uv** (installe graphify, le graphe de code : `brew install uv`). Optionnel : **RTK** (compresse les sorties longues : `brew install rtk`).
 
 ```bash
 git clone git@github.com:frenchqwerty/yass-agentic-workflow.git ~/projects/yass-agentic-workflow
@@ -34,7 +34,7 @@ yass global --apply    # applique (sauvegarde .bak-* à côté) + installe le pl
 
 Le socle global et le profil `core` règlent `"attribution": {"commit": "", "pr": ""}` : aucun `Co-Authored-By: Claude` ni mention Claude dans les commits et les PR, pour toi comme pour l'équipe.
 
-C'est le plugin `yass` qui branche RTK, par un hook : `~/.claude` n'est pas modifié. Si une commande est autorisée dans tes settings, sa version réécrite (`rtk git status`) l'est aussi. `rtk gain` affiche les tokens économisés.
+RTK s'utilise à la demande : l'agent préfixe les commandes à sortie longue (`rtk test <cmd>`, `rtk log <fichier>`, `rtk git diff`). Aucun hook ne réécrit les commandes, car le mode auto bloque celles qui changent après leur contrôle. N'utilise donc pas `rtk init -g`, qui installe ce type de hook. `rtk gain` affiche les tokens économisés.
 
 ## Activer un projet
 
@@ -43,18 +43,35 @@ cd ~/projects/mon-app
 yass init              # core (+ graphe de code), + laravel si composer.json requiert laravel/framework
                        #   → propose d'installer Laravel Boost (composer + boost:install)
 yass init --yes        # idem, sans confirmation
-yass status            # profils actifs + outils présents (rtk, agent-browser…)
+yass status            # profils actifs, outils présents, versions de yass, plugins manquants
+yass update            # met le projet à jour (voir plus bas)
 yass profiles          # profils disponibles
 ```
 
 `yass init` installe graphify et construit le graphe de code (voir plus bas), puis écrit quatre choses :
 
 - `.claude/settings.json` : marketplaces et plugins du projet. Il est commité, donc un coéquipier qui clone le projet se voit proposer l'installation au démarrage de Claude Code.
-- `.mcp.json` : le serveur Stack Overflow, et celui de Laravel Boost (ajouté par `boost:install`).
+- `.mcp.json` : les serveurs MCP des profils, s'ils en déclarent, et celui de Laravel Boost (ajouté par `boost:install`).
 - `.claude/learnings.md` : la mémoire d'apprentissage du projet (commitée).
-- un bloc géré dans `CLAUDE.md` : le routeur du workflow décrit plus bas. Tes règles projet vont **en dehors** du bloc `<!-- yass:begin/end -->`, qui est régénéré à chaque `init`/`add`/`rm`.
+- un bloc géré dans `CLAUDE.md` : le routeur du workflow décrit plus bas. Tes règles projet vont **en dehors** du bloc `<!-- yass:begin/end -->`, qui est régénéré à chaque `init`/`add`/`rm`/`update`.
 
-Redémarre ensuite Claude Code dans le projet, puis lance `/mcp` une fois pour te connecter à Stack Overflow (OAuth).
+Redémarre ensuite Claude Code dans le projet.
+
+## Mettre à jour un projet
+
+```bash
+git -C ~/projects/yass-agentic-workflow pull   # la version la plus récente de yass
+cd ~/projects/mon-app && yass update
+yass update --no-plugins                       # fichiers du projet seulement
+```
+
+`yass update` fait trois choses :
+
+- il retire de `.mcp.json` les serveurs que yass ne fournit plus (`retired.mcp` dans les profils). Un serveur dont la config a été personnalisée est conservé et signalé ;
+- il régénère le bloc yass de `CLAUDE.md` ;
+- il met à jour le plugin `yass` dans chaque scope qui concerne ce projet, puis liste les écarts de version et les plugins manquants.
+
+Les plugins tiers ne sont jamais mis à jour automatiquement : lis leurs changements, puis lance `claude plugin update <plugin>`. Redémarre ensuite Claude Code.
 
 ## Le workflow : `/yass:flow`
 
@@ -104,8 +121,8 @@ flowchart LR
 ```text
 > /yass:bug-hunt SQLSTATE[23000]: Integrity constraint violation sur la création d'abonnement
   → capture : erreur exacte, versions, git log
-  → MCP Stack Overflow d'abord, avec l'erreur anonymisée : cause connue ? on vérifie
-  → seulement ensuite : logs, Laravel Boost (last-error, database-schema), appelants (graphify affected)
+  → causes connues d'abord (docs via Boost, web, issues), avec l'erreur anonymisée : une piste ? on vérifie
+  → seulement ensuite : logs, Laravel Boost (dernière erreur, schéma), appelants (graphify affected)
   → test Pest qui reproduit, fix à la racine, test vert ; cause non évidente → learnings
 ```
 
@@ -149,7 +166,6 @@ Les hooks du plugin `yass` :
 
 | Hook | Rôle | Portée |
 |---|---|---|
-| `PreToolUse` Bash → RTK | réécrit les commandes pour compresser leur sortie (`rtk git`, `rtk pest`…) | partout, sans effet si RTK est absent |
 | `PostToolUse` Edit/Write → capteur commentaires | signale les commentaires ajoutés au code ; garde le *pourquoi* non évident et les annotations d'outils (`@param` génériques, `@phpstan-ignore`) | projets yass |
 | `PreToolUse` Bash/Grep/Read/Glob → garde-fou graphe | avant un grep ou la lecture d'un fichier source, rappelle `graphify query` (rappel plafonné par agent, jamais bloquant) | projets yass avec `graphify-out/graph.json` |
 | `SessionStart` → graphe frais | reconstruit le graphe en arrière-plan (incrémental, AST, sans LLM) ; après un compact, le rappelle | idem |
@@ -245,12 +261,12 @@ yass rm seo
 | `/yass:flow` | Le workflow en 8 phases + LEARN, avec ses gates. Les références QA, OPTIMISE, DOCUMENTATE, SHIP et LEARN sont lues à la demande. |
 | `/yass:craft` | Smell → refactoring → pattern. SOLID en questions diagnostiques, forme Laravel native d'abord ; signale aussi la sur-ingénierie. |
 | `/yass:laravel` | Conventions Laravel (placement, règles, Pest, Pint/Larastan, smells). S'appuie sur le MCP Laravel Boost pour tout ce qui dépend de la version. Section **House rules** à personnaliser. |
-| `/yass:bug-hunt` | Capture → **MCP Stack Overflow d'abord** → fouille locale ciblée → test rouge → fix à la racine → leçon. |
+| `/yass:bug-hunt` | Capture → **causes connues d'abord** (docs, web, issues) → fouille locale ciblée → test rouge → fix à la racine → leçon. |
 | `/yass:squad` | Équipe de sous-agents : scouts, builders en worktrees isolés, critiques en contexte frais ; le thread principal intègre. Ne se lance que si le travail se découpe vraiment. |
 | agent `yass:qa` | QA en contexte frais : alignement spec ↔ implémentation, agent-browser pour l'UI. |
 | agent `yass:reviewer` | Revue en lecture seule : bugs hors diff, sécurité, N+1, tests manquants, code à couper. |
 | agent `yass:implementer` | Builder d'une tranche, limité à ses fichiers, rapport en 10 lignes. |
-| hooks | RTK, capteur de commentaires, garde-fou et rafraîchissement du graphe de code, relance d'apprentissage (voir *Harness*). |
+| hooks | Capteur de commentaires, garde-fou et rafraîchissement du graphe de code, relance d'apprentissage (voir *Harness*). |
 
 ## Structure du repo
 
@@ -263,6 +279,6 @@ flowchart LR
   R --> B["bin/yass<br/>installeur bash + jq"]
 ```
 
-Ajouter un profil = déposer un `profiles/<nom>.json` (`description`, `target`, `settings`, `mcp`, `setup`, `notes`) ; `yass` le prend en charge sans autre modification. Les étapes `setup` sont idempotentes (`unless` / `run`) : sautées si elles sont déjà faites, confirmées une à une sinon, lancées d'office avec `--yes`.
+Ajouter un profil = déposer un `profiles/<nom>.json` (`description`, `target`, `settings`, `mcp`, `retired`, `setup`, `notes`) ; `yass` le prend en charge sans autre modification. Les étapes `setup` sont idempotentes (`unless` / `run`) : sautées si elles sont déjà faites, confirmées une à une sinon, lancées d'office avec `--yes`.
 
-Après une modif du plugin : pousser sur GitHub, puis `/plugin` → update de `yass`.
+Après une modif du plugin : pousser sur GitHub, puis lancer `yass update` dans chaque projet.

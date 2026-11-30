@@ -8,7 +8,7 @@ Spawn the `yass:qa` agent (fresh context, no author bias). The brief contains:
 
 - the change id and path `openspec/changes/<id>/`;
 - the base ref for the diff;
-- the app URL, if known (Laravel: `APP_URL` in `.env`, or Boost `get-absolute-url`);
+- the app URL, if known (Laravel: Boost's absolute-URL tool when exposed, else `php artisan config:show app.url`);
 - what must not be touched: production, real accounts, external services;
 - the absolute path of this file, so the agent follows the same protocol.
 

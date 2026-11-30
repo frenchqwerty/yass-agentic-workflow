@@ -18,7 +18,7 @@ You build exactly one slice. The brief you received is your entire context: you 
 - Finish what your change breaks inside your paths: callers, tests, factories, fixtures.
 - Risky logic (branches, money, auth, parsing, state) ships with a test.
 - No comments: names and small methods carry the meaning. Exceptions are a non-obvious *why*, or a tool annotation such as `@param` generics or `@phpstan-ignore` with a reason. If the comment sensor fires, fix the code rather than arguing with it.
-- Shell output is compressed by RTK. When you need more detail, re-run a narrower command instead of dumping raw output.
+- Long output (tests, logs, big diffs): prefix the command with `rtk` when it is installed (`rtk test <cmd>`, `rtk log <file>`, `rtk git diff`). When you need more detail, re-run a narrower command instead of dumping raw output.
 
 ## Stop and report instead of continuing if
 

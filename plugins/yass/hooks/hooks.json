@@ -2,10 +2,6 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
-        "hooks": [{ "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/rtk.sh\"", "timeout": 5 }]
-      },
-      {
         "matcher": "Bash|Grep",
         "hooks": [{ "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/graph.sh\" search", "timeout": 5 }]
       },
