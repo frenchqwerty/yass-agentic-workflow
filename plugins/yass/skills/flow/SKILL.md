@@ -1,6 +1,6 @@
 ---
 name: flow
-description: 'Delivery workflow in gated phases: DEFINE (spec) → PLAN → BUILD → TEST → QA (spec vs implementation, browser eyes on UI) → OPTIMISE (clarity, simplify, strip comments) → DOCUMENTATE (tech + non-tech docs) → SHIP (delivery runbook) → LEARN. Use for any feature or change bigger than ~1 h, to resume one, or when the user names a phase: define, spec, plan, build, implement, test, QA, recette, aligné, optimise, simplifier, nettoyer, documenter, doc, ship, livrer, mise en prod, runbook, où en est-on, next step.'
+description: 'Gated delivery workflow, from spec to ship. Use for a feature or change > 1 h, to resume one, or for a phase: define, spec, plan, build, test, QA, recette, aligné, optimise, simplifier, nettoyer, doc, documenter, ship, livrer, mise en prod, runbook, learn, où en est-on, next step.'
 argument-hint: "[define|plan|build|test|qa|optimise|docs|ship|learn] [change-id]"
 ---
 

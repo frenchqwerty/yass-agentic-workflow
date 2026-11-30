@@ -1,6 +1,6 @@
 ---
 name: laravel
-description: 'Laravel conventions pack: where code goes, framework rules, testing, enforcement tools and smells, checked against the installed versions. Use when writing, placing, reviewing or testing code in a Laravel project (composer.json requires laravel/framework): controllers, models, migrations, jobs, actions, policies, Form Requests, Blade/Livewire/Inertia, Pest tests.'
+description: 'Laravel conventions checked against installed versions. Use when writing, placing, reviewing or testing (écrire, placer, relire, tester) Laravel code: controllers, models, migrations, jobs, actions, policies, Form Requests, Blade/Livewire/Inertia, Pest.'
 ---
 
 # Laravel pack

@@ -1,6 +1,6 @@
 ---
 name: bug-hunt
-description: 'Fix a bug or error fast and cheap: capture the error, look up known causes (versioned docs, web, issues) BEFORE digging deep, then read local evidence, prove with a failing test, fix the root cause once. Use when: an error message, stack trace, failing test, "ça plante", "bug", "erreur", "exception", "doesn''t work", "500", "why does X happen", troubleshooting, dependency or upgrade breakage.'
+description: 'Fix a bug cheaply: look up known causes first, read local evidence, prove with a failing test, fix the root cause. Use when: error, stack trace, failing test, upgrade breakage, 500, bug, erreur, exception, ça plante.'
 argument-hint: "[error message or symptom]"
 ---
 

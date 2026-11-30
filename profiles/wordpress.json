@@ -1,0 +1,26 @@
+{
+  "description": "WordPress : réactive les 14 skills de ~/.claude/skills que le socle global masque. Écrit dans settings.local.json (perso, non commité).",
+  "target": "local",
+  "settings": {
+    "skillOverrides": {
+      "blueprint": "on",
+      "wordpress-router": "on",
+      "wp-abilities-api": "on",
+      "wp-block-development": "on",
+      "wp-block-themes": "on",
+      "wp-interactivity-api": "on",
+      "wp-performance": "on",
+      "wp-phpstan": "on",
+      "wp-playground": "on",
+      "wp-plugin-development": "on",
+      "wp-project-triage": "on",
+      "wp-rest-api": "on",
+      "wp-wpcli-and-ops": "on",
+      "wpds": "on"
+    }
+  },
+  "mcp": {},
+  "notes": [
+    "Les skills restent dans ~/.claude/skills : yass ne les copie pas. Même masquées, elles se lancent à la main avec /<nom>."
+  ]
+}

@@ -16,6 +16,7 @@ flowchart TB
   end
   subgraph L["Perso · .claude/settings.local.json · à la demande"]
     l1["seo : claude-seo · yass add seo … yass rm seo"]
+    l2["wordpress : réactive les skills WordPress de ~/.claude/skills"]
   end
   G --> P --> L
 ```
@@ -50,7 +51,7 @@ yass profiles          # profils disponibles
 
 `yass init` installe graphify et construit le graphe de code (voir plus bas), puis écrit quatre choses :
 
-- `.claude/settings.json` : marketplaces et plugins du projet. Il est commité, donc un coéquipier qui clone le projet se voit proposer l'installation au démarrage de Claude Code.
+- `.claude/settings.json` : marketplaces, plugins et règles de permissions du projet (voir plus bas). Il est commité, donc un coéquipier qui clone le projet se voit proposer l'installation au démarrage de Claude Code.
 - `.mcp.json` : les serveurs MCP des profils, s'ils en déclarent, et celui de Laravel Boost (ajouté par `boost:install`).
 - `.claude/learnings.md` : la mémoire d'apprentissage du projet (commitée).
 - un bloc géré dans `CLAUDE.md` : le routeur du workflow décrit plus bas. Tes règles projet vont **en dehors** du bloc `<!-- yass:begin/end -->`, qui est régénéré à chaque `init`/`add`/`rm`/`update`.
@@ -65,13 +66,26 @@ cd ~/projects/mon-app && yass update
 yass update --no-plugins                       # fichiers du projet seulement
 ```
 
-`yass update` fait trois choses :
+`yass update` fait quatre choses :
 
+- il ajoute les règles de permissions qui manquent pour les profils actifs, sans toucher aux tiennes ;
 - il retire de `.mcp.json` les serveurs que yass ne fournit plus (`retired.mcp` dans les profils). Un serveur dont la config a été personnalisée est conservé et signalé ;
 - il régénère le bloc yass de `CLAUDE.md` ;
 - il met à jour le plugin `yass` dans chaque scope qui concerne ce projet, puis liste les écarts de version et les plugins manquants.
 
 Les plugins tiers ne sont jamais mis à jour automatiquement : lis leurs changements, puis lance `claude plugin update <plugin>`. Redémarre ensuite Claude Code.
+
+## Permissions
+
+| Profil | Règle | Effet |
+|---|---|---|
+| core | `deny` | Claude ne lit pas `.env` (et `.local`, `.production`, `.staging`, `.backup`), `auth.json`, `*.pem`, `*.key`, ni les clés SSH. `.env.example` et `.env.testing` restent lisibles |
+| core | `ask` | confirmation avant `git push`, y compris `git -C … push` et `rtk git push` |
+| laravel | `ask` | confirmation avant `artisan migrate:fresh`, `migrate:refresh`, `migrate:reset` et `db:wipe`, y compris via Sail ou Docker |
+
+Les confirmations s'appliquent aussi en mode auto. Les règles `deny` couvrent les outils de lecture et les commandes Bash que Claude Code reconnaît (`cat`, `head`, `sed`…). C'est un garde-fou, pas un bac à sable : un `grep -r` ou un script peut encore lire un `.env`, et une commande écrite autrement (`bash -c '…'`) échappe aux règles. Pour un vrai cloisonnement, active le sandbox de Claude Code.
+
+`yass init`, `add` et `update` ajoutent leurs règles aux tiennes ; `yass rm` retire celles du profil.
 
 ## Le workflow : `/yass:flow`
 
@@ -166,7 +180,7 @@ Les hooks du plugin `yass` :
 
 | Hook | Rôle | Portée |
 |---|---|---|
-| `PostToolUse` Edit/Write → capteur commentaires | signale les commentaires ajoutés au code ; garde le *pourquoi* non évident et les annotations d'outils (`@param` génériques, `@phpstan-ignore`) | projets yass |
+| `PostToolUse` Edit/Write → capteur commentaires | signale les commentaires ajoutés par l'édition, pas ceux déjà présents ; garde le *pourquoi* non évident et les annotations d'outils (`@param` génériques, `@phpstan-ignore`) | projets yass |
 | `PreToolUse` Bash/Grep/Read/Glob → garde-fou graphe | avant un grep ou la lecture d'un fichier source, rappelle `graphify query` (rappel plafonné par agent, jamais bloquant) | projets yass avec `graphify-out/graph.json` |
 | `SessionStart` → graphe frais | reconstruit le graphe en arrière-plan (incrémental, AST, sans LLM) ; après un compact, le rappelle | idem |
 | `UserPromptSubmit` → relance d'apprentissage | si ton message ressemble à une correction ou à une règle durable (« non, … », « désormais… »), rappelle à l'agent de consigner la leçon | projets yass |
@@ -254,6 +268,15 @@ yass rm seo
 # ✗ seo retiré de .claude/settings.local.json
 ```
 
+## Activer WordPress
+
+Claude Code réserve environ 1 % du contexte à la liste des skills. Quand elle déborde, il retire d'abord la description des skills les moins utilisées, donc leurs déclencheurs. Le socle global masque pour cette raison les 14 skills WordPress de `~/.claude/skills` (réglage `skillOverrides`, aucun fichier déplacé). Elles se lancent toujours à la main avec `/<nom>`.
+
+```bash
+yass add wordpress     # les réactive dans ce projet (.claude/settings.local.json)
+yass rm wordpress
+```
+
 ## Le plugin `yass`
 
 | Élément | Rôle |
@@ -277,8 +300,9 @@ flowchart LR
   R --> PR["profiles/*.json<br/>un fichier par profil + global.json"]
   R --> T["templates/CLAUDE.md<br/>bloc injecté dans les projets"]
   R --> B["bin/yass<br/>installeur bash + jq"]
+  R --> TE["tests/run.sh<br/>lancé par la CI (Linux + macOS)"]
 ```
 
 Ajouter un profil = déposer un `profiles/<nom>.json` (`description`, `target`, `settings`, `mcp`, `retired`, `setup`, `notes`) ; `yass` le prend en charge sans autre modification. Les étapes `setup` sont idempotentes (`unless` / `run`) : sautées si elles sont déjà faites, confirmées une à une sinon, lancées d'office avec `--yes`.
 
-Après une modif du plugin : pousser sur GitHub, puis lancer `yass update` dans chaque projet.
+Après une modif du plugin : lancer `tests/run.sh`, pousser sur GitHub, puis lancer `yass update` dans chaque projet.

@@ -1,9 +1,25 @@
 {
-  "description": "Socle global minimal (~/.claude/settings.json) : seuls ces plugins se chargent dans toutes les sessions, et aucune attribution Claude dans les commits/PR ; tout le reste passe par les profils projet.",
+  "description": "Socle global minimal (~/.claude/settings.json) : seuls ces plugins se chargent dans toutes les sessions, et aucune attribution Claude dans les commits/PR ; tout le reste passe par les profils projet. Les skills WordPress de ~/.claude/skills sont masquées à Claude (le profil wordpress les réactive).",
   "settings": {
     "attribution": {
       "commit": "",
       "pr": ""
+    },
+    "skillOverrides": {
+      "blueprint": "user-invocable-only",
+      "wordpress-router": "user-invocable-only",
+      "wp-abilities-api": "user-invocable-only",
+      "wp-block-development": "user-invocable-only",
+      "wp-block-themes": "user-invocable-only",
+      "wp-interactivity-api": "user-invocable-only",
+      "wp-performance": "user-invocable-only",
+      "wp-phpstan": "user-invocable-only",
+      "wp-playground": "user-invocable-only",
+      "wp-plugin-development": "user-invocable-only",
+      "wp-project-triage": "user-invocable-only",
+      "wp-rest-api": "user-invocable-only",
+      "wp-wpcli-and-ops": "user-invocable-only",
+      "wpds": "user-invocable-only"
     }
   },
   "enabledPlugins": {

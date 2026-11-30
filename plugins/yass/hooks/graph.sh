@@ -3,7 +3,7 @@
 proj="${CLAUDE_PROJECT_DIR:-$PWD}"
 command -v graphify >/dev/null 2>&1 || exit 0
 [[ -f $proj/graphify-out/graph.json ]] || exit 0
-grep -qs 'yass:begin' "$proj/CLAUDE.md" || exit 0
+grep -qs '^<!-- yass:begin' "$proj/CLAUDE.md" || exit 0
 cd "$proj" || exit 0
 
 case ${1:-} in

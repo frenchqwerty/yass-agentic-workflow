@@ -1,6 +1,6 @@
 ---
 name: squad
-description: 'Run a task as a small team of parallel sub-agents: scouts explore, builders implement disjoint slices in isolated worktrees, critics (reviewer + devil-advocate) challenge in fresh context, the main thread integrates. Use when: "squad", "en équipe", "parallélise", "déploie des agents", "fan out", a feature with ≥2 independent slices, openspec tasks marked parallel, a large audit or migration.'
+description: 'Run a task with parallel sub-agents: scouts, builders in worktrees, critics. Use when: squad, fan out, 2+ independent slices, parallel openspec tasks, large audit or migration, en équipe, parallélise, déploie des agents.'
 argument-hint: "[task or openspec change-id]"
 ---
 

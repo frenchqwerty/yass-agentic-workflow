@@ -1,6 +1,6 @@
 ---
 name: craft
-description: 'Design judgment for code structure: name the smell, pick the smallest refactoring, and reach for a design pattern or SOLID principle only when evidence justifies it, in its Laravel-native form first. Use when: "which pattern", "design pattern", "SOLID", "refactor this", "code smell", "this class is too big", "how should I structure", "is this over-engineered", openspec-design, reviewing an architecture or class design.'
+description: 'Code design judgment: name the smell, pick the smallest refactoring, use a pattern only with evidence. Use when: design pattern, SOLID, refactor, code smell, over-engineered, architecture review, classe trop grosse, quel pattern, structurer.'
 argument-hint: "[file, class, or design question]"
 ---
 

@@ -30,6 +30,25 @@
     "attribution": {
       "commit": "",
       "pr": ""
+    },
+    "permissions": {
+      "deny": [
+        "Read(.env)",
+        "Read(.env.local)",
+        "Read(.env.production)",
+        "Read(.env.staging)",
+        "Read(.env.backup)",
+        "Read(auth.json)",
+        "Read(*.pem)",
+        "Read(*.key)",
+        "Read(id_rsa)",
+        "Read(id_ed25519)"
+      ],
+      "ask": [
+        "Bash(git push *)",
+        "Bash(git -C * push*)",
+        "Bash(rtk git push *)"
+      ]
     }
   },
   "mcp": {},
@@ -60,6 +79,7 @@
   ],
   "notes": [
     "RTK optionnel (brew install rtk) : l'agent préfixe lui-même les commandes à sortie longue (rtk test, rtk log, rtk git diff). Aucun hook ne réécrit les commandes.",
-    "Graphe de code : rafraîchi à chaque démarrage de session par le hook yass. Ne lance pas `graphify claude install` (chemin absolu dans .claude/settings.json) ; après un refactor qui supprime du code : graphify update . --force"
+    "Graphe de code : rafraîchi à chaque démarrage de session par le hook yass. Ne lance pas `graphify claude install` (chemin absolu dans .claude/settings.json) ; après un refactor qui supprime du code : graphify update . --force",
+    "Permissions : secrets (.env, clés) interdits en lecture, confirmation avant git push. Garde-fou, pas un bac à sable : un script ou un grep récursif peut encore lire un .env."
   ]
 }

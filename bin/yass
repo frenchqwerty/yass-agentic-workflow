@@ -9,7 +9,7 @@ yass — environnement Claude Code portable, projet par projet
   yass init   [profils...] [-C dir] [--yes]   socle + graphe de code + profils (défaut : core, + laravel si détecté)
   yass add    <profil...>  [-C dir]   active un ou plusieurs profils
   yass rm     <profil...>  [-C dir]   désactive un ou plusieurs profils
-  yass update [-C dir] [--no-plugins] plugin yass à jour, MCP abandonnés retirés, bloc CLAUDE.md régénéré
+  yass update [-C dir] [--no-plugins] plugin yass, permissions et bloc CLAUDE.md à jour, MCP abandonnés retirés
   yass status [-C dir]                profils actifs, versions de yass, plugins manquants
   yass profiles                       liste les profils disponibles
   yass global [--apply]               compare / applique le socle global minimal (~/.claude)
@@ -60,11 +60,13 @@ target_file() {
   if [[ $(jq -r '.target' "$1") == local ]]; then echo "$DIR/.claude/settings.local.json"; else echo "$DIR/.claude/settings.json"; fi
 }
 
-json_merge() { # file, json → file = file * json
+json_merge() { # file, json → file = file * json, permission lists are united instead of replaced
   local file=$1 json=$2 tmp
   tmp="$(mktemp)"
   [[ -f $file ]] || echo '{}' > "$file"
-  jq --argjson add "$json" '. * $add' "$file" > "$tmp" && mv "$tmp" "$file"
+  jq --argjson add "$json" '. as $old | . * $add
+    | reduce ($add.permissions // {} | to_entries[] | select(.value | type == "array")) as $e (.;
+        ($old.permissions[$e.key] // []) as $cur | .permissions[$e.key] = $cur + ($e.value - $cur))' "$file" > "$tmp" && mv "$tmp" "$file"
 }
 
 ensure_local_ignored() {
@@ -112,7 +114,13 @@ remove_profile() {
   jq --slurpfile p "$pf" '
     reduce ($p[0].settings.enabledPlugins // {} | keys[]) as $k (.; del(.enabledPlugins[$k]))
     | reduce ($p[0].settings.extraKnownMarketplaces // {} | keys[]) as $k (.; del(.extraKnownMarketplaces[$k]))
-    | reduce ($p[0].settings.env // {} | keys[]) as $k (.; del(.env[$k]))' "$target" > "$tmp" && mv "$tmp" "$target"
+    | reduce ($p[0].settings.env // {} | keys[]) as $k (.; del(.env[$k]))
+    | reduce ($p[0].settings.skillOverrides // {} | keys[]) as $k (.; del(.skillOverrides[$k]))
+    | reduce ($p[0].settings.permissions // {} | to_entries[]) as $e (.;
+        if .permissions[$e.key] then .permissions[$e.key] -= $e.value else . end
+        | if .permissions[$e.key] == [] then del(.permissions[$e.key]) else . end)
+    | if .permissions == {} then del(.permissions) else . end
+    | if .skillOverrides == {} then del(.skillOverrides) else . end' "$target" > "$tmp" && mv "$tmp" "$target"
   if [[ -f $DIR/.mcp.json ]]; then
     tmp="$(mktemp)"
     jq --slurpfile p "$pf" 'reduce ($p[0].mcp // {} | keys[]) as $k (.; del(.mcpServers[$k]))' "$DIR/.mcp.json" > "$tmp" && mv "$tmp" "$DIR/.mcp.json"
@@ -179,12 +187,14 @@ update_yass_plugin() {
   return "$failed"
 }
 
-active_profiles() { # a profile is active when all its plugins are enabled in its target file
+active_profiles() { # a profile is active when its target file has all its plugins and skill overrides
   local f name target
   for f in "$PROFILES_DIR"/*.json; do
     name="$(basename "$f" .json)"; [[ $name == global ]] && continue
     target="$(target_file "$f")"; [[ -f $target ]] || continue
-    jq -e --slurpfile p "$f" '. as $s | [$p[0].settings.enabledPlugins | keys[] | $s.enabledPlugins[.] == true] | all' "$target" >/dev/null 2>&1 && echo "$name" || true
+    jq -e --slurpfile p "$f" '. as $s | $p[0].settings
+      | [(.enabledPlugins // {} | to_entries[] | $s.enabledPlugins[.key] == .value),
+         (.skillOverrides // {} | to_entries[] | $s.skillOverrides[.key] == .value)] | length > 0 and all' "$target" >/dev/null 2>&1 && echo "$name" || true
   done
 }
 
@@ -220,12 +230,25 @@ render_claude_md() {
   fi
 }
 
+# Only adds missing rules, so existing projects get new ones without losing their own settings.
+sync_permissions() {
+  local name pf target add
+  while IFS= read -r name; do
+    pf="$(profile_file "$name")"; target="$(target_file "$pf")"
+    add="$(jq -c '{permissions: (.settings.permissions // {})}' "$pf")"
+    jq -e --argjson a "$add" '. as $s | [$a.permissions | to_entries[] | .value - ($s.permissions[.key] // []) | length == 0] | all' "$target" >/dev/null && continue
+    json_merge "$target" "$add"
+    info "+ ${target#"$DIR"/} : règles de permissions ($name)"
+  done < <(active_profiles)
+}
+
 refresh_project() { prune_retired; render_claude_md; }
 
 cmd_update() {
   local failed=0
   grep -qs '^<!-- yass:begin' "$DIR/CLAUDE.md" || die "$DIR n'est pas un projet yass (lance d'abord : yass init)"
   echo "yass update → $DIR"
+  sync_permissions
   refresh_project
   if [[ $NO_PLUGINS == 0 ]]; then
     update_yass_plugin || failed=1
@@ -294,7 +317,7 @@ case $cmd in
     for t in rtk agent-browser graphify jq node; do command -v "$t" >/dev/null && echo "  · $t ok" || echo "  · $t absent"; done
     plugin_health ;;
   profiles) for f in "$PROFILES_DIR"/*.json; do n="$(basename "$f" .json)"; [[ $n == global ]] && continue
-      printf '  %-8s [%s] %s\n' "$n" "$(jq -r .target "$f")" "$(jq -r .description "$f")"; done ;;
+      printf '  %-9s [%s] %s\n' "$n" "$(jq -r .target "$f")" "$(jq -r .description "$f")"; done ;;
   global) cmd_global "${args[0]:-}" ;;
   -h|--help|help) usage ;;
   *) usage; exit 1 ;;

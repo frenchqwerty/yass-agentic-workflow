@@ -7,6 +7,14 @@
     },
     "enabledPlugins": {
       "phpstorm-plugin@phpstorm-marketplace": true
+    },
+    "permissions": {
+      "ask": [
+        "Bash(* artisan migrate:fresh*)",
+        "Bash(* artisan migrate:refresh*)",
+        "Bash(* artisan migrate:reset*)",
+        "Bash(* artisan db:wipe*)"
+      ]
     }
   },
   "mcp": {},
