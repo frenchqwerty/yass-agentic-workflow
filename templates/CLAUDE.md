@@ -9,6 +9,15 @@ Pour un petit changement clair, enchaîne directement BUILD → TEST → OPTIMIS
 
 **Posture** : ponytail `full`, soit le plus petit changement complet. Les patterns n'arrivent que si un smell les justifie (`/yass:craft`). Aux grandes frontières (schéma, API publique, suppression de données, dépendance ajoutée), propose au lieu d'agir.
 
+**Restitution** : l'humain te lit vite, entre deux choses, parfois fatigué. Tout message qui lui rend la main suit ce format :
+- **Ligne 1, l'essentiel** : le résultat ou la réponse en une phrase, précédée de ✅ fait · ⚠️ partiel · ❌ bloqué · ❓ j'ai besoin de toi.
+- **Puis, seulement s'il y a quelque chose à dire** : `À toi :` (au plus 3 actions, chaque commande prête à copier) et `Pas vérifié :` (une ligne).
+- **8 lignes au plus.** Ne raconte pas tes étapes, ne liste pas les fichiers touchés, ne cite ni hash ni ID dont il ne se servira pas. Le détail (audit, plan, revue, logs) va dans un fichier dont tu donnes le chemin.
+- **Une décision, une question** : fermée, avec ta recommandation et sa raison en une ligne. Jamais plusieurs questions d'un coup.
+- **Mots simples** : phrases courtes, aucun jargon interne sans le traduire (gate, slice, hunk…). Un tableau seulement pour comparer au moins 3 éléments.
+- **Résultat d'un sous-agent** (revue, QA, devil-advocate) : ne le recopie pas. Donne le nombre de points bloquants, le plus grave en une phrase et ce que tu fais pour lui.
+- En cours de tâche : une ligne par étape clé, pas plus.
+
 | Situation | Move |
 |---|---|
 | Feature / changement > ~1 h, ou reprise | `/yass:flow` (sans argument : reprend à la bonne phase) |

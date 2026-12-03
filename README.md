@@ -114,6 +114,16 @@ flowchart LR
 
 `/yass:flow` sans argument reprend le change en cours à la bonne phase ; `/yass:flow qa` lance une phase précise. Pour un petit changement clair, pas de cérémonie : BUILD → TEST → OPTIMISE.
 
+### Restitution : lisible quand tu es fatigué
+
+Le bloc yass impose un format à chaque message qui te rend la main : le résultat en une phrase sur la première ligne (✅ fait, ⚠️ partiel, ❌ bloqué ou ❓ besoin de toi), puis `À toi :` et `Pas vérifié :` s'il y a lieu, en 8 lignes au plus. Le détail reste dans les fichiers, et chaque décision arrive sous la forme d'une seule question avec une recommandation.
+
+```text
+✅ Export CSV des factures livré et testé (6 tests verts).
+À toi : vérifier le fichier exporté sur la recette → php artisan serve, /invoices/export
+Pas vérifié : volume > 10 000 factures.
+```
+
 ### Exemple : une feature Laravel
 
 ```text

@@ -26,6 +26,7 @@ ok "json files parse" 'jq empty profiles/*.json plugins/yass/hooks/hooks.json .c
 ok "hook scripts exist" '[ -z "$(grep -o "hooks/[a-z-]*\.sh" plugins/yass/hooks/hooks.json | sort -u | while read -r s; do [ -x "plugins/yass/$s" ] || echo "$s"; done)" ]'
 ok "hooks never rewrite a call" '! grep -rq updatedInput plugins/yass/hooks'
 ok "manifest versions agree" '[ "$(jq -r .version plugins/yass/.claude-plugin/plugin.json)" = "$(jq -r ".plugins[0].version" .claude-plugin/marketplace.json)" ]'
+ok "template carries the reporting rule" 'grep -q "^\*\*Restitution\*\*" templates/CLAUDE.md'
 for f in plugins/yass/skills/*/SKILL.md; do
   ok "$f under 150 lines" "[ \"\$(grep -c '' $f)\" -lt 150 ]"
   ok "$f description under 300 chars" "[ \"\$(grep -m1 '^description:' $f | wc -m)\" -lt 315 ]"

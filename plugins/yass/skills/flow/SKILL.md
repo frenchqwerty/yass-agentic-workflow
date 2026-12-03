@@ -54,6 +54,14 @@ At each exit, print one line and go on:
 - Never claim a gate without having run the command that proves it. Say what did not run.
 - Irreversible or wide-blast-radius work gets a devil-advocate pass before the gate. This covers data deletion, schema changes, public APIs, money, and auth. Run it on the proposal (DEFINE) or the design (PLAN).
 
+## Talking to the human
+
+Every message that hands back control follows the **Restitution** rule of the project's yass block: outcome first, 8 lines at most, one question. The artifacts hold the detail; the chat holds the decision. At the stops:
+
+- **DEFINE**: what changes for the user, in ≤ 5 bullets of plain words (no class or file names); what is out of scope, in one line; then `❓ Je valide ce périmètre ?`
+- **SHIP**: what goes live, the riskiest step and its rollback, one line each, plus the path to `runbook.md`; then `❓ Go ?`
+- **Failed twice**: what is blocked, in user terms; the two things you tried, one line each; your recommendation as one question. Logs stay in `test-logs/`; never paste a stack trace.
+
 ## Rules for every phase
 
 - **Comments**: code explains itself. Rename, extract a well-named method, or delete. A comment survives only for a non-obvious *why* (workaround with link, invariant, external constraint) or a tool annotation (`@param array<int, User>`, `@phpstan-ignore … (reason)`, `eslint-disable-next-line … reason`). The `yass` comment sensor flags the rest after each edit.

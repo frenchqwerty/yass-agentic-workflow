@@ -29,11 +29,11 @@ Otherwise do it solo, and say so in one line.
 ## Protocol
 
 1. **Decompose** (lead). Write the split: per slice → goal, `owned_paths`, contract it relies on. Shared contracts (migrations, interfaces, DTOs, route names, enums) are built **first, sequentially, by the lead** — builders never negotiate a contract between themselves. With a code graph, start the cut from its communities (`GRAPH_REPORT.md`) and check it: `graphify affected` on each slice's entry symbols must not reach another slice's `owned_paths` except through a listed contract.
-2. **Gate the plan** — one checkpoint with the human: show the split in ≤10 lines. In parallel, send the plan to the Devil. Fold its strongest objection into the plan or reject it with a reason.
+2. **Gate the plan** — one checkpoint with the human: show the split in ≤ 5 lines of plain words, one per slice, then one question. In parallel, send the plan to the Devil. Fold its strongest objection into the plan or reject it with a reason.
 3. **Fan out** — all builders in **one message** (parallel tool calls), each with the brief below.
 4. **Integrate** (lead) — merge worktree branches one by one, run the test suite and linters after each merge. Conflicts mean the split was wrong: fix it in the lead, note it.
 5. **Critique** — Reviewer on the full diff and Devil on the risky parts, in parallel, one message.
-6. **Close** — apply must-fix findings, rerun tests, report: what was built, what was cut, what was not verified.
+6. **Close** — apply must-fix findings, rerun tests, then report per the yass **Restitution** rule: the outcome in one line, what was cut, what was not verified. Never paste the builders' or critics' reports.
 
 ## Builder brief (fill every field, send verbatim)
 
