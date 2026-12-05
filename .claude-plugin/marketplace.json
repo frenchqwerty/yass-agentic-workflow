@@ -8,7 +8,7 @@
       "name": "yass",
       "source": "./plugins/yass",
       "description": "Dev core: craft (smells → refactorings → patterns, SOLID), laravel conventions, bug-hunt (known causes first), squad (multi-agent orchestration), reviewer + implementer agents, code-graph hooks (graphify).",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "category": "development"
     }
   ]

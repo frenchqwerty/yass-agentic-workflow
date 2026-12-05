@@ -28,7 +28,7 @@ tags='param|returns?|var|type|typedef|template[a-z-]*|throws|extends|implements|
 
 added="$(awk 'NR==FNR { old[$0]=1; next } !($0 in old)' "$tmp/old" "$tmp/new" \
   | grep -E -e '^[[:space:]]*(//|/\*'"$star"'|#([[:space:]]|$)|\{\{--|<!--)' -e '[;{}),][[:space:]]+//[[:space:]]' \
-  | grep -vE '(//|/?\*+|#|\{\{--|<!--)[[:space:]]*\{?@('"$tags"')([^[:alnum:]_]|$)|eslint-|prettier-ignore|phpcs:|noqa|type: ignore|istanbul|c8 |biome-ignore|SPDX|^[[:space:]]*(/\*\*|\*/|\*)[[:space:]]*$' \
+  | grep -vE '(//|/?\*+|#|\{\{--|<!--)[[:space:]]*\{?@('"$tags"')([^[:alnum:]_]|$)|<!--[[:space:]]*[{[]|eslint-|prettier-ignore|phpcs:|noqa|type: ignore|istanbul|c8 |biome-ignore|SPDX|^[[:space:]]*(/\*\*|\*/|\*)[[:space:]]*$' \
   || true)"
 [[ -z $added ]] && exit 0
 

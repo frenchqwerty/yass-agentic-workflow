@@ -59,6 +59,9 @@ passes a.ts 'run(); // @ts-expect-error upstream types'
 passes a.php ' * {@inheritDoc}'
 passes a.js '// eslint-disable-next-line no-console'
 passes a.md '# Title'
+flags a.html '<!-- the header -->'
+passes a.html '<!--{"path":"/x/","title":"Page"}-->'
+passes a.html '<!--[if IE]><p>old</p><![endif]-->'
 passes vendor/../x/vendor/a.php '// vendored'
 
 write() { jq -nc --arg c "$1" --argjson r "$2" '{tool_input:{file_path:"a.php",content:$c},tool_response:$r}' | hook comment-sensor; }
